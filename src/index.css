@@ -1,0 +1,760 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+/* Police principale auto-hébergée (évite l'aller-retour bloquant vers Google Fonts). */
+@font-face {
+  font-family: "Plus Jakarta Sans";
+  src: url("/fonts/plus-jakarta-sans-latin-variable.woff2") format("woff2");
+  font-weight: 400 800;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* Style « mis en valeur » (titres à partir du 2e mot, montants, statistiques) :
+   Playfair Display italique, graisse variable 400–900, auto-hébergée. */
+@font-face {
+  font-family: "Serasera Accent";
+  src: url("/fonts/playfair-display-italic-latin-variable.woff2") format("woff2");
+  font-weight: 400 900;
+  font-style: italic;
+  font-display: swap;
+  /* Playfair paraît plus petite que Plus Jakarta Sans à taille égale : on l'agrandit un peu. */
+  size-adjust: 108%;
+}
+
+/* Affiches carrées (cartes-affiches façon affiche de recrutement) : titres condensés (Oswald)
+   et titres géométriques très gras (Montserrat Black), auto-hébergés, sous-ensemble latin. */
+@font-face {
+  font-family: "Serasera Condensed";
+  src: url("/fonts/oswald-latin-variable.woff2") format("woff2");
+  font-weight: 500 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Serasera Poster";
+  src: url("/fonts/montserrat-latin-variable.woff2") format("woff2");
+  font-weight: 800 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* Chiffres : les caractères 0–9 de toute l'interface reprennent le dessin du style
+   mis en valeur (Playfair italique). Déclarée en `normal` mais pointant vers la fonte
+   italique : dans un texte droit, seuls les chiffres prennent ces glyphes
+   (`unicode-range`), le reste du texte ne change pas. */
+@font-face {
+  font-family: "Serasera Digits";
+  src: url("/fonts/playfair-display-italic-latin-variable.woff2") format("woff2");
+  font-weight: 400 900;
+  font-style: normal;
+  font-display: swap;
+  size-adjust: 110%;
+  /* Chiffres + espaces insécables (séparateurs de milliers) pour garder un espacement cohérent. */
+  unicode-range: U+0030-0039, U+00A0, U+2009, U+202F;
+}
+
+@theme inline {
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-info: var(--info);
+  --color-info-foreground: var(--info-foreground);
+  --color-ink: var(--ink);
+}
+
+/* Mouvement : une seule grammaire pour toute l'interface.
+   - out    : entrées et retours d'état (décélération franche, sensation de réactivité) ;
+   - in-out : déplacements d'un point à un autre (carrousels, panneaux) ;
+   - spring : micro-interactions de confirmation (J'aime, enregistrer), léger dépassement.
+   Durées courtes (120–320 ms) : le mouvement guide l'œil, il ne fait pas attendre. */
+:root {
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --duration-fast: 140ms;
+  --duration-base: 220ms;
+  --duration-slow: 320ms;
+  /* Aplat de marque (bannières, carte « en chiffres ») : bleu profond, texte
+     blanc, identique en thème clair et sombre. */
+  --hero-from: #0A66C2;
+  --hero-to: #004182;
+  /* Motif de courbes de niveau (masque) : coloré par la couleur du thème. */
+  --topo-mask: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 840 600%22 fill=%22none%22 stroke=%22black%22 stroke-width=%221.3%22%3E%3Cpath d=%22M458 300 462 304 462 308 459 312 453 314 448 316 443 317 437 318 432 318 428 318 424 319 420 321 415 323 410 323 405 322 401 320 397 318 392 316 386 315 381 312 380 308 383 304 388 300 392 297 395 295 395 292 394 289 395 286 397 282 399 279 403 275 408 273 414 273 420 275 425 277 429 279 434 279 439 280 443 282 445 286 445 289 445 292 447 295 452 297 458 300Z%22/%3E%3Cpath d=%22M499 300 501 308 500 316 495 323 487 329 476 333 464 334 451 332 442 332 435 334 429 340 420 347 409 351 398 350 388 346 381 341 373 337 363 333 353 329 347 322 348 314 352 306 358 300 363 294 365 289 367 284 369 278 370 271 372 263 375 254 383 246 395 244 409 247 420 253 429 258 437 261 447 261 457 262 464 266 469 272 471 278 475 283 482 288 491 293 499 300Z%22/%3E%3Cpath d=%22M535 300 535 311 534 322 530 334 520 343 502 348 481 347 463 344 451 345 443 352 434 364 420 375 403 380 386 378 371 372 358 364 346 357 335 349 327 340 324 329 324 319 324 309 324 300 326 291 332 283 338 275 343 267 343 256 343 241 349 226 363 217 384 217 404 225 420 235 433 241 445 243 458 244 472 246 484 251 494 257 504 264 516 271 526 279 533 289 535 300Z%22/%3E%3Cpath d=%22M565 300 564 314 566 329 562 343 548 355 523 359 496 359 476 358 463 363 454 376 440 391 420 403 397 408 373 406 351 400 333 390 320 377 313 362 312 346 310 333 303 323 292 312 284 300 286 287 296 276 307 266 311 253 311 237 312 217 324 200 347 193 374 197 400 206 420 216 437 222 452 226 468 230 485 233 503 236 525 239 548 245 565 256 572 270 570 286 565 300Z%22/%3E%3Cpath d=%22M593 300 593 317 594 334 586 351 566 363 539 369 515 373 496 379 482 391 466 405 445 418 420 428 391 434 360 436 331 431 309 416 299 393 301 369 303 350 296 338 276 328 254 316 242 300 245 283 257 268 267 253 271 236 274 216 285 196 307 182 336 178 367 180 395 186 420 194 441 203 459 212 476 218 498 219 529 216 566 216 598 224 615 241 613 262 602 283 593 300Z%22/%3E%3Cpath d=%22M624 300 619 319 612 338 598 354 579 368 560 381 543 395 526 410 504 423 479 433 450 441 420 451 385 462 347 467 312 458 291 434 287 402 292 374 290 356 272 345 243 335 216 320 202 300 202 279 208 259 215 238 225 216 242 197 267 182 298 173 329 167 360 163 391 163 420 170 445 184 465 197 487 203 519 198 563 190 611 190 645 204 656 228 647 256 633 280 624 300Z%22/%3E%3Cpath d=%22M654 300 637 321 619 339 604 356 596 376 592 400 582 425 559 445 526 455 490 458 455 464 420 476 379 489 336 492 300 475 282 443 279 409 277 382 266 366 240 355 209 341 182 323 163 300 151 274 147 247 157 220 183 198 221 185 261 177 294 169 322 157 351 144 385 140 420 149 449 165 474 177 504 177 547 168 600 161 649 168 679 189 687 219 681 249 669 276 654 300Z%22/%3E%3Cpath d=%22M678 300 644 322 620 339 617 360 628 389 637 425 625 458 591 478 546 484 501 485 461 491 420 503 375 511 330 504 296 480 276 449 263 421 249 399 229 382 205 365 179 347 149 326 116 300 88 268 82 234 106 204 156 187 212 180 258 175 288 163 313 143 343 126 381 121 420 129 455 140 489 144 530 140 580 134 631 138 673 154 701 179 716 210 718 242 705 273 678 300Z%22/%3E%3Cpath d=%22M690 300 650 322 634 342 649 370 674 409 684 452 663 487 619 506 566 513 515 517 468 521 420 524 373 517 331 501 297 480 266 460 236 442 209 422 188 399 171 376 147 353 107 330 59 300 24 262 28 223 74 195 142 181 206 176 249 169 277 152 304 130 337 113 378 105 420 103 463 100 509 97 559 97 607 106 649 124 686 146 720 172 746 201 753 235 733 270 690 300Z%22/%3E%3Cpath d=%22M702 300 672 324 674 350 700 385 723 430 722 474 692 510 645 533 589 547 531 552 473 547 420 531 375 510 335 493 293 486 245 482 198 470 165 447 148 417 134 387 103 362 52 335 0 300 -23 258 1 218 61 191 132 177 191 168 233 156 265 139 297 121 333 103 373 84 420 63 475 47 533 44 584 60 624 88 658 117 696 141 739 163 772 193 777 230 747 269 702 300Z%22/%3E%3Cpath d=%22M732 300 726 329 739 362 757 403 762 447 748 490 718 529 673 562 613 582 544 582 476 558 420 525 377 499 335 494 281 504 217 510 161 499 125 470 105 435 82 403 42 374 -6 341 -40 300 -39 256 -2 217 55 189 113 168 165 153 212 140 255 129 293 114 326 88 366 49 420 10 487 -10 552 0 601 35 635 77 667 110 708 133 754 157 784 189 783 229 758 268 732 300Z%22/%3E%3C/svg%3E");
+}
+:root[data-accent="teal"] {
+  --hero-from: #008080;
+  --hero-to: #00504F;
+}
+
+/* Élévation « plate » (inspirée de GitHub / Primer) : les surfaces se détachent par
+   une bordure de 1 px et, au plus, un filet d'ombre ; seules les couches superposées
+   (menus, popovers, modales, panneaux) gardent une ombre douce et diffuse.
+   Redéfinit l'échelle Tailwind, donc tout `shadow-xs … shadow-2xl` en profite.
+   Rayons : base 6 px, grands blocs 12 px. */
+@theme {
+  --shadow-2xs: 0 1px 0 rgb(31 35 40 / 0.04);
+  --shadow-xs: 0 1px 0 rgb(31 35 40 / 0.04);
+  --shadow-sm: 0 1px 0 rgb(31 35 40 / 0.04);
+  --shadow: 0 1px 0 rgb(31 35 40 / 0.04);
+  --shadow-md: 0 3px 6px rgb(140 149 159 / 0.15);
+  --shadow-lg: 0 8px 24px rgb(140 149 159 / 0.2);
+  --shadow-xl: 0 12px 28px rgb(140 149 159 / 0.3);
+  --shadow-2xl: 0 12px 48px rgb(140 149 159 / 0.3);
+  --radius-2xl: 0.75rem;
+  --radius-3xl: 0.75rem;
+}
+
+:root {
+  /* Couleur de thème paramétrable (attribut data-accent sur <html>) :
+     défaut = bleu #0A66C2 · data-accent="teal" = sarcelle #008080.
+     L'anneau de focus suit le primaire. */
+  /* Bleu profond : couleur de confiance des réseaux professionnels, contraste
+     ≈ 6:1 avec le texte blanc des boutons. Le rouge est réservé aux erreurs et
+     suppressions (--destructive), l'urgence passe par --warning. */
+  --primary: #0A66C2;
+  --primary-foreground: oklch(0.99 0.004 255);
+  /* Encre : neutre profond légèrement bleuté pour les titres et les éléments
+     de structure — c'est elle, pas le rouge, qui porte la hiérarchie. */
+  --ink: oklch(0.24 0.03 262);
+  /* Neutres froids à très bas chroma (teinte ≈ 255) : rendu net et
+     institutionnel, les teintes rouges posées dessus ne virent plus au rose.
+     Surfaces étagées — page < carte — pour que l'ombre ait prise. */
+  --background: oklch(0.976 0.007 236);
+  --foreground: oklch(0.21 0.014 262);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.21 0.014 262);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.21 0.014 262);
+  /* Secondaire neutre : les fonds d'aide, filtres et pastilles ne sont plus
+     teintés de la couleur du thème (évite l'effet « tout est rose »). */
+  --secondary: oklch(0.957 0.004 255);
+  --secondary-foreground: oklch(0.27 0.016 262);
+  --muted: oklch(0.962 0.003 255);
+  /* ≈ 7:1 sur fond clair et carte blanche, y compris pour le petit texte. */
+  --muted-foreground: oklch(0.45 0.017 260);
+  --accent: oklch(0.955 0.005 255);
+  --accent-foreground: oklch(0.24 0.016 262);
+  --destructive: oklch(0.577 0.215 27.3);
+  --destructive-foreground: oklch(0.985 0 0);
+  /* Statuts : teintes calmes, distinctes de la marque. */
+  --success: oklch(0.6 0.13 155);
+  --success-foreground: oklch(0.99 0.02 155);
+  --warning: oklch(0.74 0.15 70);
+  --warning-foreground: oklch(0.3 0.07 60);
+  --info: oklch(0.58 0.15 255);
+  --info-foreground: oklch(0.99 0.02 255);
+  --border: oklch(0.885 0.009 250);
+  --input: oklch(0.86 0.01 250);
+  --ring: #0A66C2;
+  --radius: 0.375rem;
+}
+
+/* 2e choix — sarcelle #008080 (contraste ≈ 4,8:1 avec le texte blanc) */
+:root[data-accent="teal"] {
+  --primary: #008080;
+  --primary-foreground: oklch(0.99 0.006 195);
+  --ring: #008080;
+}
+
+.dark {
+  /* Variante claire du bleu de marque (#70B5F9) : lisible sur fond sombre. */
+  --primary: #70B5F9;
+  --primary-foreground: oklch(0.17 0.04 255);
+  --ink: oklch(0.95 0.008 262);
+  /* Fond plus profond que la carte : l'écart page/carte porte la hiérarchie,
+     l'ombre (pur noir, plus dense qu'en clair) achève de détacher les plans. */
+  --background: oklch(0.165 0.008 262);
+  --foreground: oklch(0.94 0.006 262);
+  --card: oklch(0.212 0.01 262);
+  --card-foreground: oklch(0.94 0.006 262);
+  --popover: oklch(0.225 0.01 262);
+  --popover-foreground: oklch(0.94 0.006 262);
+  --secondary: oklch(0.26 0.01 262);
+  --secondary-foreground: oklch(0.93 0.006 262);
+  --muted: oklch(0.255 0.009 262);
+  /* Éclairci pour viser ≈ 7:1 sur le fond et les cartes. */
+  --muted-foreground: oklch(0.74 0.012 262);
+  --accent: oklch(0.28 0.011 262);
+  --accent-foreground: oklch(0.95 0.006 262);
+  --destructive: oklch(0.7 0.18 24);
+  --destructive-foreground: oklch(0.16 0.02 24);
+  --success: oklch(0.7 0.13 158);
+  --success-foreground: oklch(0.16 0.03 158);
+  --warning: oklch(0.8 0.145 75);
+  --warning-foreground: oklch(0.2 0.05 75);
+  --info: oklch(0.7 0.14 255);
+  --info-foreground: oklch(0.16 0.03 255);
+  --border: oklch(1 0 0 / 11%);
+  --input: oklch(1 0 0 / 16%);
+  --ring: #70B5F9;
+}
+
+/* Tailwind v4 fige la valeur de `--shadow-*` dans chaque utilitaire à la
+   compilation : pour un thème sombre, on redéfinit `--tw-shadow` (bien lu par
+   la composition `box-shadow`) avec des ombres pur-noir nettement plus denses,
+   sinon les ombres claires disparaissent sur fond sombre. */
+@layer utilities {
+  .dark .shadow-2xs { --tw-shadow: 0 1px 2px 0 var(--tw-shadow-color, #00000050); }
+  .dark .shadow-xs { --tw-shadow: 0 1px 2px 0 var(--tw-shadow-color, #00000061), 0 1px 1px -1px var(--tw-shadow-color, #0000004d); }
+  .dark .shadow-sm { --tw-shadow: 0 1px 3px 0 var(--tw-shadow-color, #0000006b), 0 3px 9px -2px var(--tw-shadow-color, #00000066); }
+  .dark .shadow { --tw-shadow: 0 1px 3px 0 var(--tw-shadow-color, #00000070), 0 6px 14px -3px var(--tw-shadow-color, #00000070); }
+  .dark .shadow-md { --tw-shadow: 0 2px 6px -1px var(--tw-shadow-color, #00000075), 0 14px 26px -5px var(--tw-shadow-color, #0000008a); }
+  .dark .shadow-lg { --tw-shadow: 0 6px 13px -2px var(--tw-shadow-color, #00000080), 0 24px 40px -8px var(--tw-shadow-color, #0000009e); }
+  .dark .shadow-xl { --tw-shadow: 0 10px 22px -6px var(--tw-shadow-color, #0000008a), 0 36px 60px -14px var(--tw-shadow-color, #000000b3); }
+  .dark .shadow-2xl { --tw-shadow: 0 44px 80px -18px var(--tw-shadow-color, #000000c7); }
+}
+
+.dark[data-accent="teal"] {
+  /* Variante claire de la sarcelle, lisible sur fond sombre. */
+  --primary: #4FC1BC;
+  --primary-foreground: oklch(0.17 0.03 195);
+  --ring: #4FC1BC;
+}
+
+@layer base {
+  * { @apply border-border outline-ring/50; }
+  /* Réserve en permanence la gouttière de la barre de défilement : quand un modal
+     verrouille le scroll (overflow:hidden sur body), la largeur du viewport ne
+     change pas → aucun décalage de la mise en page ni des éléments fixes. */
+  html { scrollbar-gutter: stable; }
+  body {
+    @apply bg-background text-foreground;
+    font-family: "Serasera Digits", "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+    line-height: 1.55;
+    /* Playfair dessine par défaut des chiffres elzéviriens (hauteurs variables) :
+       on impose des chiffres alignés, lisibles dans les dates, compteurs et montants. */
+    font-variant-numeric: lining-nums;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+    /* Fond uni : le relief vient d'ombres douces et étagées, pas d'un dégradé décoratif. */
+  }
+  ::selection { background-color: color-mix(in oklab, var(--primary) 22%, transparent); }
+  /* Titres équilibrés, paragraphes sans veuve : lecture plus posée sans toucher au contenu. */
+  h1, h2, h3 { text-wrap: balance; word-spacing: 0.06em; }
+  .font-display { word-spacing: 0.06em; }
+  p { text-wrap: pretty; }
+  /* react-remove-scroll (Radix) ajoute une compensation margin/padding-right pour
+     la barre masquée : inutile ici puisque la gouttière est déjà stable. On
+     l'annule avec une spécificité supérieure pour éviter le saut du contenu. */
+  html body[data-scroll-locked] {
+    margin-right: 0 !important;
+    padding-right: 0 !important;
+  }
+  /* Barre de défilement fine et discrète, alignée sur le thème (clair/sombre),
+     appliquée à toute la page ainsi qu'aux conteneurs en overflow-y/x (menus,
+     panneaux, tableaux…). */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in oklab, var(--muted-foreground) 35%, transparent) transparent;
+  }
+  ::-webkit-scrollbar { width: 10px; height: 10px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb {
+    background-color: color-mix(in oklab, var(--muted-foreground) 35%, transparent);
+    border: 2px solid transparent;
+    border-radius: 9999px;
+    background-clip: padding-box;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background-color: color-mix(in oklab, var(--primary) 55%, var(--muted-foreground));
+  }
+  ::-webkit-scrollbar-corner { background: transparent; }
+  button:not(:disabled), [role="button"]:not([aria-disabled="true"]), [type="button"]:not(:disabled), [type="submit"]:not(:disabled), [type="reset"]:not(:disabled), a[href], select:not(:disabled), input[type="checkbox"]:not(:disabled), input[type="radio"]:not(:disabled) { @apply cursor-pointer; }
+}
+
+@layer components {
+
+  .container { width: 100%; margin-inline: auto; padding-inline: 1rem; }
+  .flex { min-height: 0; min-width: 0; }
+
+  @media (max-width: 639px) {
+    main .container { width: auto; margin-inline: 0.5rem; padding-inline: 0; }
+    main .grid[class*="grid-cols"] { gap: 0.5rem; }
+    main .space-y-3 > :not([hidden]) ~ :not([hidden]),
+    main .space-y-4 > :not([hidden]) ~ :not([hidden]),
+    main .space-y-5 > :not([hidden]) ~ :not([hidden]),
+    main .space-y-6 > :not([hidden]) ~ :not([hidden]) { margin-top: 0.5rem; }
+  }
+}
+
+@layer utilities {
+  .font-display { font-family: "Serasera Digits", "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif; letter-spacing: -0.025em; }
+  /* Montants (salaires, prix, tarifs) : italique, chiffres alignés — repérables d'un coup d'œil. */
+  /* Montants et statistiques : même style que la partie mise en valeur des titres
+     (serif italique, un peu grasse, couleur du thème — `--title-accent` si redéfinie). */
+  .amount,
+  .font-numeric {
+    font-family: "Serasera Accent", Georgia, "Times New Roman", serif;
+    font-style: italic;
+    font-weight: 700;
+    font-variant-numeric: lining-nums tabular-nums;
+    letter-spacing: 0;
+    padding-right: 0.06em;
+    color: var(--title-accent, var(--primary));
+  }
+  /* Entrée des éléments de liste : `--rise-index` (0, 1, 2…) décale chaque
+     élément de 45 ms, plafonné à 6 pour que les longues listes n'attendent pas. */
+  .animate-rise { animation: rise-in var(--duration-slow) var(--ease-out) both; animation-delay: calc(min(var(--rise-index, 0), 6) * 45ms); }
+  /* Surface toujours claire (affiches d'offres) : leurs couleurs dérivées de
+     l'accent sont pensées pour un fond clair, même en thème sombre. */
+  .surface-light {
+    --background: oklch(0.976 0.003 255);
+    --foreground: oklch(0.21 0.014 262);
+    --card: oklch(1 0 0);
+    --card-foreground: oklch(0.21 0.014 262);
+    --muted-foreground: oklch(0.45 0.017 260);
+    --border: oklch(0.915 0.005 255);
+    color-scheme: light;
+  }
+  /* Avatar par défaut teinté : une teinte stable par nom (`--avatar-hue`),
+     pour distinguer les profils d'un coup d'œil sans couleur criarde. */
+  .tinted-avatar {
+    background-color: color-mix(in oklab, oklch(0.62 0.13 var(--avatar-hue, 255)) 15%, var(--card));
+    color: oklch(0.46 0.12 var(--avatar-hue, 255));
+    --tw-ring-color: color-mix(in oklab, oklch(0.62 0.13 var(--avatar-hue, 255)) 22%, transparent);
+  }
+  .dark .tinted-avatar {
+    background-color: color-mix(in oklab, oklch(0.62 0.13 var(--avatar-hue, 255)) 22%, var(--card));
+    color: oklch(0.82 0.09 var(--avatar-hue, 255));
+  }
+  /* Barre J'aime · Commenter · Partager des publications : pilule à bordure fine et neutre
+     (gris-bleu très léger), fond légèrement en retrait de la carte. */
+  .post-actions-panel {
+    border: 1px solid color-mix(in oklab, var(--foreground) 9%, transparent);
+    background: color-mix(in oklab, var(--secondary) 40%, var(--card));
+  }
+  .dark .post-actions-panel { border-color: color-mix(in oklab, var(--foreground) 12%, transparent); }
+  /* Bandeau de couverture des cartes d'annuaire : même teinte que l'avatar du profil. */
+  .tinted-cover {
+    background:
+      radial-gradient(circle at 88% -30%, color-mix(in oklab, oklch(0.62 0.13 var(--avatar-hue, 255)) 30%, transparent), transparent 62%),
+      color-mix(in oklab, oklch(0.62 0.13 var(--avatar-hue, 255)) 11%, var(--card));
+  }
+  .dark .tinted-cover {
+    background:
+      radial-gradient(circle at 88% -30%, color-mix(in oklab, oklch(0.62 0.13 var(--avatar-hue, 255)) 34%, transparent), transparent 62%),
+      color-mix(in oklab, oklch(0.62 0.13 var(--avatar-hue, 255)) 18%, var(--card));
+  }
+  /* Titre en deux styles : à partir du 2e mot, serif italique un peu grasse, couleur du thème.
+     `--title-accent` peut être redéfini localement (ex. clair sur un bandeau coloré). */
+  .title-accent {
+    font-family: "Serasera Accent", Georgia, "Times New Roman", serif;
+    font-style: italic;
+    font-weight: 700;
+    font-size: 1.04em;
+    line-height: 1;
+    letter-spacing: 0;
+    word-spacing: normal;
+    color: var(--title-accent, var(--primary));
+  }
+  /* Fond d'ambiance de toute l'application (fixe, derrière le contenu) :
+     halos doux (couleur du thème + cyan) qui dérivent très lentement, courbes de niveau
+     en haut à droite et en bas à gauche, trame de points qui s'estompe et léger grain.
+     Les cartes restent plates par-dessus. */
+  .app-ambient {
+    position: fixed;
+    inset: 0;
+    z-index: -10;
+    pointer-events: none;
+    overflow: hidden;
+  }
+  .app-ambient > .app-ambient-glow {
+    position: absolute;
+    inset: -8%;
+    background:
+      radial-gradient(42rem 30rem at 6% 0%, color-mix(in oklab, var(--primary) 15%, transparent), transparent 70%),
+      radial-gradient(38rem 32rem at 96% 6%, color-mix(in oklab, oklch(0.84 0.09 205) 32%, transparent), transparent 72%),
+      radial-gradient(30rem 24rem at 70% 62%, color-mix(in oklab, oklch(0.86 0.06 280) 16%, transparent), transparent 70%),
+      radial-gradient(60rem 32rem at 40% 112%, color-mix(in oklab, var(--primary) 11%, transparent), transparent 70%);
+    animation: ambient-drift 48s var(--ease-in-out) infinite alternate;
+  }
+  .app-ambient::before,
+  .app-ambient::after {
+    content: "";
+    position: absolute;
+    width: min(58rem, 120vw);
+    aspect-ratio: 7 / 5;
+    background-color: var(--primary);
+    opacity: 0.085;
+    -webkit-mask: var(--topo-mask) center / contain no-repeat;
+    mask: var(--topo-mask) center / contain no-repeat;
+  }
+  .app-ambient::before { top: -16rem; right: -18rem; }
+  .app-ambient::after { bottom: -18rem; left: -20rem; transform: rotate(180deg); opacity: 0.06; }
+  .app-ambient > .app-ambient-dots {
+    position: absolute;
+    inset: 0;
+    background-image: radial-gradient(color-mix(in oklab, var(--foreground) 11%, transparent) 1px, transparent 1.3px);
+    background-size: 22px 22px;
+    -webkit-mask-image: radial-gradient(75% 60% at 50% 0%, black, transparent 78%);
+    mask-image: radial-gradient(75% 60% at 50% 0%, black, transparent 78%);
+  }
+  /* Grain très léger (bruit SVG) : donne de la matière aux aplats sans les salir. */
+  .app-ambient > .app-ambient-grain {
+    position: absolute;
+    inset: 0;
+    opacity: 0.035;
+    mix-blend-mode: multiply;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+  .dark .app-ambient > .app-ambient-glow { opacity: 0.7; }
+  .dark .app-ambient::before, .dark .app-ambient::after { opacity: 0.1; }
+  .dark .app-ambient > .app-ambient-grain { mix-blend-mode: screen; opacity: 0.025; }
+  /* Courbes de niveau pour un bandeau (en-tête de page, couverture) : couleur = currentColor. */
+  .topo-lines {
+    background-color: currentColor;
+    -webkit-mask: var(--topo-mask) center / cover no-repeat;
+    mask: var(--topo-mask) center / cover no-repeat;
+  }
+  /* Confirmation d'une action (J'aime, enregistrer) : léger rebond. */
+  .animate-pop { animation: pop-in 360ms var(--ease-spring) both; }
+  /* Changement d'étape de /creer : le panneau glisse depuis le côté d'où l'on vient, la barre se remplit. */
+  .animate-step { animation: step-in-forward var(--duration-slow) var(--ease-out) both; }
+  .animate-step-back { animation: step-in-back var(--duration-slow) var(--ease-out) both; }
+  .animate-step-bar { animation: step-bar 420ms var(--ease-out) both; }
+}
+
+@keyframes rise-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes ambient-drift { from { transform: translate3d(-1.5%, -1%, 0) scale(1); } to { transform: translate3d(1.5%, 1.5%, 0) scale(1.04); } }
+@keyframes step-in-forward { from { opacity: 0; transform: translateX(18px); } to { opacity: 1; transform: translateX(0); } }
+@keyframes step-in-back { from { opacity: 0; transform: translateX(-18px); } to { opacity: 1; transform: translateX(0); } }
+@keyframes step-bar { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes pop-in { 0% { transform: scale(1); } 40% { transform: scale(1.28); } 100% { transform: scale(1); } }
+
+/* Barre de progression de l’en-tête : largeur = avancement du chargement, pointe lumineuse à droite. */
+.header-progress-fill {
+  background: linear-gradient(90deg, color-mix(in oklab, var(--primary) 70%, #ffffff), var(--primary));
+  box-shadow: 0 0 8px color-mix(in oklab, var(--primary) 55%, transparent);
+  transition-property: width;
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+.header-progress-peg {
+  position: absolute; right: 0; top: 0; height: 100%; width: 90px; border-radius: 999px;
+  box-shadow: 0 0 10px var(--primary), 0 0 5px var(--primary);
+  transform: rotate(3deg) translate(0, -2px); opacity: 0.9;
+}
+@media (prefers-reduced-motion: reduce) {
+  .header-progress-fill { transition: none !important; }
+}
+
+/* Liste d’offres partenaire : informations essentielles uniquement, tous formats. */
+[data-testid="partner-job-summary"] { display: none !important; }
+[data-testid="partner-job-metadata"] { display: block !important; }
+
+/* Annuaire : marge parent symétrique, cartes sans débordement sur mobile. */
+@media (max-width: 639px) {
+  main [class*="container max-w-[1180px] py-4"] {
+    width: auto;
+    margin-inline: 0.5rem;
+    padding-inline: 0;
+  }
+  main [class*="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3"] { gap: 0.5rem; }
+  main [class*="rounded-[26px] border border-border/80 bg-card p-5 text-left"] {
+    min-width: 0;
+    max-width: 100%;
+    overflow: hidden;
+  }
+  main [class*="rounded-[26px] border border-border/80 bg-card p-5 text-left"] > * { min-width: 0; }
+}
+
+[data-slot="dialog-content"][class*="bg-[#08080a]"] {
+  inset: 0 !important;
+  top: 0 !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  left: 0 !important;
+  z-index: 110 !important;
+  height: 100dvh !important;
+  width: 100vw !important;
+  max-width: none !important;
+  margin: 0 !important;
+  transform: none !important;
+  overflow: hidden;
+  border: 0 !important;
+  border-radius: 0 !important;
+}
+
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 1ms !important; transition-duration: 1ms !important; scroll-behavior: auto !important; } }
+
+/* ——— Style plat (inspiré de GitHub) ———
+   Dans le contenu des pages (<main>), les ombres d'élévation des cartes sont neutralisées :
+   on agit sur `--tw-shadow` et non sur `box-shadow`, ce qui conserve les anneaux de focus
+   (`ring-*`). Les grands rayons arbitraires (20–30 px) sont ramenés à 12 px.
+   Les couches superposées (menus, modales, panneaux) sont rendues hors de <main> et
+   gardent leur ombre. Hors @layer : ces règles priment sur les utilitaires Tailwind. */
+main [class*="shadow"] { --tw-shadow: 0 0 #0000; }
+main [class*="rounded-[2"],
+main [class*="rounded-[3"] { border-radius: 12px; }
+
+/* Animation lente du fond : supprimée (et non accélérée) si l'utilisateur limite les animations. */
+@media (prefers-reduced-motion: reduce) { .app-ambient > .app-ambient-glow { animation: none !important; } }
+
+/* Impression (pages juridiques notamment) : document seul, sans en-tête, navigation ni fond d'ambiance. */
+@media print {
+  header.fixed, nav[aria-label="Navigation mobile"], .app-ambient, footer { display: none !important; }
+  body, .bg-background { background: #fff !important; }
+  .min-h-screen { padding-top: 0 !important; }
+  a[href^="#"] { text-decoration: none; }
+}
+
+/* ——— Cartes-affiches (PublicationPosterCard) : motifs, typographie et motion ———
+   Hors @layer pour primer sur les utilitaires. Tout l'état animé dépend de `data-phase` :
+   « armed » (masqué, en attente) → « in » (joue l'entrée). « static » = rien à animer. */
+.poster-card .poster-serif, .poster-card.poster-serif, .poster-serif {
+  font-family: "Serasera Accent", Georgia, "Times New Roman", serif;
+  font-style: italic;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+/* Ombres posées directement (la règle « style plat » de <main> ne neutralise que --tw-shadow). */
+.poster-lift { box-shadow: 0 22px 34px -18px rgb(15 23 42 / 0.55); }
+
+.poster-pattern { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
+.poster-pattern-content { -webkit-mask-image: radial-gradient(120% 110% at 0% 0%, #000 10%, transparent 72%); mask-image: radial-gradient(120% 110% at 0% 0%, #000 10%, transparent 72%); }
+.poster-pattern[data-pattern="dots"] { background-image: radial-gradient(currentColor 1.1px, transparent 1.3px); background-size: 11px 11px; opacity: 0.16; }
+.poster-pattern[data-pattern="grid"] { background-image: linear-gradient(currentColor 1px, transparent 1px), linear-gradient(90deg, currentColor 1px, transparent 1px); background-size: 22px 22px; opacity: 0.08; }
+.poster-pattern[data-pattern="lines"] { background-image: repeating-linear-gradient(135deg, currentColor 0 1px, transparent 1px 9px); opacity: 0.12; }
+.poster-pattern[data-pattern="topo"] { background-color: currentColor; -webkit-mask: var(--topo-mask) center / cover no-repeat; mask: var(--topo-mask) center / cover no-repeat; opacity: 0.16; }
+.poster-pattern[data-pattern="grain"] {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.55'/%3E%3C/svg%3E");
+  opacity: 0.22; mix-blend-mode: overlay;
+}
+
+/* Entrée en cascade : chaque élément porte `data-reveal` et son délai `--rd`. */
+.poster-card[data-phase="armed"] [data-reveal] { opacity: 0; transform: translate3d(0, 12px, 0); }
+.poster-card[data-phase="armed"] [data-reveal="line"] { opacity: 1; transform: scaleX(0); }
+.poster-card[data-phase="armed"] [data-reveal="photo"] { opacity: 0; transform: scale(1.08); }
+.poster-card[data-phase="armed"] [data-reveal="badge"] { opacity: 0; transform: translate3d(0, -60%, 0); }
+.poster-card[data-phase="armed"] [data-reveal="panel"] { opacity: 0; transform: translate3d(0, 22px, 0) scale(0.98); }
+.poster-card[data-phase="armed"] [data-reveal="frame"] { opacity: 0; transform: translate3d(12px, -8px, 0) rotate(9deg); }
+.poster-card [data-reveal="line"] { transform-origin: left center; }
+.poster-card[data-phase="in"] [data-reveal] {
+  transition: opacity 0.6s var(--ease-out) var(--rd, 0ms), transform 0.8s cubic-bezier(0.16, 1, 0.3, 1) var(--rd, 0ms);
+}
+.poster-card[data-phase="in"] [data-reveal="photo"] { transition-duration: 1.1s, 1.6s; }
+.poster-card[data-phase="in"] [data-reveal="frame"] { transition-duration: 0.7s, 1.1s; transition-timing-function: var(--ease-out), cubic-bezier(0.34, 1.4, 0.64, 1); }
+/* Personne détourée : elle monte depuis le bas de sa forme. */
+.poster-card[data-phase="armed"] [data-reveal="cutout"] { opacity: 0; transform: translate3d(0, 9%, 0); }
+.poster-card[data-phase="in"] [data-reveal="cutout"] { transition-duration: 0.8s, 1.2s; }
+
+/* Dynamique : titre révélé par un masque, reflet sur l'accroche, fonds en mouvement lent. */
+.poster-card[data-motion="dynamic"][data-phase="armed"] [data-reveal="title"] { opacity: 1; clip-path: inset(0 0 100% 0); transform: translate3d(0, 18px, 0); }
+.poster-card[data-motion="dynamic"][data-phase="in"] [data-reveal="title"] { clip-path: inset(0 0 -10% 0); transition: clip-path 0.95s cubic-bezier(0.16, 1, 0.3, 1) var(--rd, 0ms), transform 0.95s cubic-bezier(0.16, 1, 0.3, 1) var(--rd, 0ms); }
+.poster-card[data-motion="dynamic"][data-phase="in"] [data-reveal="badge"]::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(110deg, transparent 25%, rgb(255 255 255 / 0.6) 50%, transparent 75%);
+  transform: translateX(-130%); animation: poster-shine 1.4s 0.9s var(--ease-out) both;
+}
+.poster-card[data-motion="dynamic"][data-phase="in"] [data-photo-img] { animation: poster-kenburns 18s ease-in-out 1.4s infinite alternate; }
+.poster-card[data-motion="dynamic"] [data-spin] { animation: poster-spin 28s linear infinite; }
+.poster-card[data-motion="subtle"] .poster-aurora-blob { animation: poster-aurora 26s ease-in-out infinite alternate; }
+.poster-card[data-motion="dynamic"] .poster-aurora-blob { animation: poster-aurora 13s ease-in-out infinite alternate; }
+.poster-card .poster-aurora-blob-2 { animation-delay: -6s !important; animation-direction: alternate-reverse !important; }
+.poster-card .poster-aurora-blob-3 { animation-delay: -11s !important; }
+
+/* Affiche d’événement : faisceaux de projecteurs qui balaient la scène, point « en direct ». */
+.poster-card .event-beam { transform-box: fill-box; transform-origin: 50% 0; }
+.poster-card[data-motion="subtle"] .event-beam { animation: event-sweep 9s ease-in-out infinite alternate; }
+.poster-card[data-motion="dynamic"] .event-beam { animation: event-sweep 5s ease-in-out infinite alternate; }
+.poster-card .event-beam-2 { animation-delay: -3s !important; animation-direction: alternate-reverse !important; }
+.poster-card .event-live::after { content: ""; position: absolute; inset: 0; border-radius: 999px; background: #4ade80; animation: event-ping 1.6s cubic-bezier(0, 0, 0.2, 1) infinite; }
+@keyframes event-sweep { from { transform: rotate(-9deg); } to { transform: rotate(9deg); } }
+@keyframes event-ping { 75%, 100% { transform: scale(2.4); opacity: 0; } }
+
+/* Modèles Services : étiquette de prix qui se balance, sceau et macaron qui tournent, bandeau défilant, parcours tracé. */
+.poster-card[data-motion="subtle"] .service-swing { animation: service-swing 5.5s ease-in-out 1.2s infinite alternate; }
+.poster-card[data-motion="dynamic"] .service-swing { animation: service-swing 2.8s ease-in-out 1s infinite alternate; }
+.poster-card .service-seal, .poster-card .service-burst { transform-origin: center; }
+.poster-card[data-motion="dynamic"] .service-seal { animation: poster-spin 24s linear infinite; }
+.poster-card[data-motion="subtle"] .service-burst { animation: service-pulse 3.2s ease-in-out infinite; }
+.poster-card[data-motion="dynamic"] .service-burst { animation: poster-spin 16s linear infinite; }
+.poster-card[data-motion="subtle"] .service-ticker { animation: service-ticker 26s linear infinite; }
+.poster-card[data-motion="dynamic"] .service-ticker { animation: service-ticker 13s linear infinite; }
+.poster-card[data-phase="in"] .service-path { animation: service-path 1.4s linear 0.5s infinite; }
+@keyframes service-swing { from { transform: rotate(-3deg); } to { transform: rotate(3deg); } }
+@keyframes service-pulse { 50% { transform: scale(1.05) rotate(6deg); } }
+@keyframes service-ticker { to { transform: translateX(-33.333%); } }
+@keyframes service-path { to { background-position: 3.4cqw 0; } }
+
+/* Affiches carrées : formes décoratives qui apparaissent après le fond. */
+.poster-card [data-reveal="decor"] { transform-box: fill-box; transform-origin: center; }
+.poster-card[data-phase="armed"] [data-reveal="decor"] { opacity: 0; transform: scale(1.06); }
+/* Cartes-affiches : chiffres droits, comme sur une affiche imprimée (sans la police des chiffres italique). */
+.poster-card, .poster-card .amount { font-family: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif; font-style: normal; }
+/* Titre surligné au pinceau (modèle « Pinceau ») : un trait par ligne, bords irréguliers. */
+.poster-brush {
+  background: linear-gradient(176deg, transparent 6%, var(--sp-s) 7%, var(--sp-s) 90%, transparent 91%);
+  -webkit-box-decoration-break: clone; box-decoration-break: clone;
+  padding: 0 0.16em; border-radius: 0.1em 0.4em 0.16em 0.32em;
+}
+
+/* Survol (souris) : la photo s'approche doucement. */
+@media (hover: hover) and (pointer: fine) {
+  .poster-card [data-photo-img] { transition: transform 1.1s cubic-bezier(0.16, 1, 0.3, 1); }
+  .poster-card:hover [data-photo-img] { transform: scale(1.05); }
+}
+
+@keyframes poster-shine { to { transform: translateX(130%); } }
+@keyframes poster-kenburns { from { transform: scale(1) translate3d(0, 0, 0); } to { transform: scale(1.08) translate3d(-1.5%, -1%, 0); } }
+@keyframes poster-spin { to { transform: rotate(360deg); } }
+@keyframes poster-aurora {
+  0% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(8%, 6%, 0) scale(1.12); }
+  100% { transform: translate3d(-6%, 10%, 0) scale(0.95); }
+}
+
+/* Limitation des animations : carte statique et entièrement visible. */
+@media (prefers-reduced-motion: reduce) {
+  .poster-card [data-reveal], .poster-card [data-photo-img], .poster-card .poster-aurora-blob, .poster-card [data-spin], .poster-card [data-reveal="badge"]::after, .poster-card .event-beam, .poster-card .event-live::after, .poster-card .service-swing, .poster-card .service-seal, .poster-card .service-burst, .poster-card .service-ticker, .poster-card .service-path {
+    opacity: 1 !important; transform: none !important; clip-path: none !important; animation: none !important; transition: none !important;
+  }
+}
+
+/* Scène d'aperçu du Studio : toile pointillée, claire ou sombre. */
+.studio-stage {
+  background-color: color-mix(in oklab, var(--secondary) 55%, var(--background));
+  background-image: radial-gradient(color-mix(in oklab, var(--foreground) 14%, transparent) 1px, transparent 1.2px);
+  background-size: 16px 16px;
+}
+
+/* ——— Messagerie : fond de discussion, bulles, saisie en cours, bulle flottante ——— */
+/* Chiffres droits dans la messagerie (heures, compteurs, texte des messages). */
+.chat-plain, .chat-plain .amount { font-family: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif; font-style: normal; }
+/* Bulles « mes messages » : bleu Messenger pour le thème bleu, vert WhatsApp pour le thème sarcelle.
+   Contrastes vérifiés (WCAG AA) : texte et heure ≥ 4,5:1, coches de lecture ≥ 3:1. */
+:root {
+  --chat-mine: #0866FF;
+  --chat-mine-foreground: #FFFFFF;
+  --chat-mine-muted: rgb(255 255 255 / 0.96);
+  --chat-mine-accent: #FFFFFF;
+  --chat-mine-read: #FFFFFF;
+  --chat-mine-quote: rgb(255 255 255 / 0.16);
+  --chat-wall: color-mix(in oklab, var(--primary) 4%, var(--background));
+  --chat-doodle: rgb(100 116 139 / 0.13);
+  /* Couleurs du thème, figées ici pour les cartes intégrées à une bulle (publication, fichier). */
+  --chat-base-foreground: var(--foreground);
+  --chat-base-muted: var(--muted-foreground);
+  --chat-base-primary: var(--primary);
+}
+.dark {
+  --chat-wall: color-mix(in oklab, var(--primary) 6%, var(--background));
+  --chat-doodle: rgb(148 163 184 / 0.08);
+}
+:root[data-accent="teal"] {
+  --chat-mine: #D9FDD3;
+  --chat-mine-foreground: #111B21;
+  --chat-mine-muted: #54656F;
+  --chat-mine-accent: #036A96;
+  --chat-mine-read: #027EB5;
+  --chat-mine-quote: rgb(0 0 0 / 0.05);
+}
+.dark[data-accent="teal"] {
+  --chat-mine: #005C4B;
+  --chat-mine-foreground: #E9EDEF;
+  --chat-mine-muted: rgb(233 237 239 / 0.85);
+  --chat-mine-accent: #8AD4F7;
+  --chat-mine-read: #53BDEB;
+  --chat-mine-quote: rgb(0 0 0 / 0.2);
+}
+/* La bulle redéfinit les couleurs de texte pour tout son contenu (heure, liens, citation). */
+.chat-bubble-mine {
+  background-color: var(--chat-mine);
+  --foreground: var(--chat-mine-foreground);
+  --muted-foreground: var(--chat-mine-muted);
+  --primary: var(--chat-mine-accent);
+}
+.chat-bubble-mine .chat-quote { background-color: var(--chat-mine-quote); }
+.chat-bubble-mine .chat-card {
+  --foreground: var(--chat-base-foreground);
+  --muted-foreground: var(--chat-base-muted);
+  --primary: var(--chat-base-primary);
+  color: var(--chat-base-foreground);
+}
+.chat-wallpaper {
+  background-color: var(--chat-wall);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' viewBox='0 0 160 160' fill='none' stroke='%2364748b' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round' opacity='.16'%3E%3Cpath d='M18 22h22a6 6 0 0 1 6 6v12a6 6 0 0 1-6 6H28l-8 6v-6h-2a6 6 0 0 1-6-6V28a6 6 0 0 1 6-6z'/%3E%3Crect x='96' y='18' width='30' height='22' rx='4'/%3E%3Cpath d='M104 18v-4h14v4M96 28h30'/%3E%3Cpath d='M70 70l4 9 10 1-7 7 2 10-9-5-9 5 2-10-7-7 10-1z'/%3E%3Cpath d='M120 92l22-10-8 24-5-9z M129 97l13-15'/%3E%3Ccircle cx='34' cy='112' r='10'/%3E%3Cpath d='M30 112l3 3 6-6'/%3E%3Cpath d='M80 126h24M80 132h16M76 120h32v18H76z'/%3E%3Ccircle cx='140' cy='140' r='3'/%3E%3Ccircle cx='58' cy='40' r='2.5'/%3E%3Cpath d='M10 70c6-6 12 6 18 0'/%3E%3C/svg%3E");
+  background-size: 160px 160px;
+}
+.dark .chat-wallpaper { background-blend-mode: soft-light; }
+.chat-typing-dots { display: inline-flex; gap: 3px; vertical-align: middle; }
+.chat-typing-dots > span { width: 4px; height: 4px; border-radius: 999px; background: currentColor; animation: chat-typing 1.2s ease-in-out infinite; }
+.chat-typing-dots > span:nth-child(2) { animation-delay: .15s; }
+.chat-typing-dots > span:nth-child(3) { animation-delay: .3s; }
+@keyframes chat-typing { 0%, 60%, 100% { opacity: .3; transform: translateY(0); } 30% { opacity: 1; transform: translateY(-2px); } }
+.chat-badge-pop { animation: chat-badge-pop .45s cubic-bezier(.34, 1.56, .64, 1); }
+@keyframes chat-badge-pop { 0% { transform: scale(.4); } 100% { transform: scale(1); } }
+.messenger-fab-ring::before { content: ""; position: absolute; inset: 0; border-radius: 999px; background: var(--primary); opacity: .35; animation: messenger-ring 2.4s cubic-bezier(0, 0, .2, 1) infinite; z-index: -1; }
+@keyframes messenger-ring { 0% { transform: scale(1); opacity: .35; } 80%, 100% { transform: scale(1.6); opacity: 0; } }
+.chat-bubble-in { animation: chat-bubble-in .28s cubic-bezier(.22, 1, .36, 1); }
+@keyframes chat-bubble-in { from { opacity: 0; transform: translateY(8px) scale(.98); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .chat-typing-dots > span, .chat-badge-pop, .messenger-fab-ring::before, .chat-bubble-in { animation: none !important; }
+}
+
+
+/* ——— Fenêtres et popups : entrée douce, confirmation, carte cookies. Tout s’arrête avec « réduire les animations ». ——— */
+.motion-pop[data-state="open"] { animation: modal-pop .28s cubic-bezier(.22, 1, .36, 1) both; }
+.cookie-pop { animation: cookie-in .4s cubic-bezier(.22, 1, .36, 1) both; }
+.check-pop { animation: check-pop .45s cubic-bezier(.34, 1.56, .64, 1) both; }
+.guest-invite-toast { background: linear-gradient(135deg, color-mix(in oklab, var(--primary) 10%, var(--popover)), var(--popover) 60%) !important; border-color: color-mix(in oklab, var(--primary) 30%, transparent) !important; }
+@keyframes modal-pop { from { opacity: 0; transform: translateY(10px) scale(.98); } to { opacity: 1; transform: none; } }
+@keyframes cookie-in { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: none; } }
+@keyframes check-pop { from { transform: scale(.3); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .motion-pop[data-state="open"], .cookie-pop, .check-pop { animation: none !important; }
+}
+/* Bouton de fermeture lisible sur le bandeau de marque (HeroBand). */
+.dialog-close-light > [data-slot="dialog-close"] { color: #ffffff; opacity: .9; z-index: 5; }
+.sheet-close-light > button[class*="right-4"] { z-index: 5; color: #ffffff; opacity: .95; background: rgb(255 255 255 / .18) !important; border-radius: 999px; padding: 4px; }
+/* Erreur de formulaire : brève secousse horizontale. */
+.auth-shake { animation: auth-shake .42s cubic-bezier(.36, .07, .19, .97) both; }
+@keyframes auth-shake { 10%, 90% { transform: translateX(-1px); } 20%, 80% { transform: translateX(3px); } 30%, 50%, 70% { transform: translateX(-5px); } 40%, 60% { transform: translateX(5px); } }
+@media (prefers-reduced-motion: reduce) { .auth-shake { animation: none !important; } }
+/* Ruban d’angle des cartes d’offres : glisse le long de la diagonale à l’arrivée, reflet qui
+   traverse le ruban au survol de la carte (et doucement en boucle pour « Urgent »). */
+.card-ribbon-band { overflow: hidden; transform: rotate(-45deg); animation: ribbon-in .6s cubic-bezier(.22, 1, .36, 1) .1s both; }
+.card-ribbon-band::after { content: ""; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 35%, rgb(255 255 255 / .5) 50%, transparent 65%); transform: translateX(-130%); }
+.group:hover .card-ribbon-band::after { transform: translateX(130%); transition: transform .9s cubic-bezier(.22, 1, .36, 1); }
+.card-ribbon-band[data-tone="urgent"]::after { animation: ribbon-glint 4s ease-in-out 1.2s infinite; }
+@keyframes ribbon-in { from { transform: rotate(-45deg) translateX(-110%); } to { transform: rotate(-45deg) translateX(0); } }
+@keyframes ribbon-glint { 0%, 72% { transform: translateX(-130%); } 100% { transform: translateX(130%); } }
+/* Liste complète des infos clés (« ⋯ ») : les pastilles arrivent l’une après l’autre. */
+.info-chip-in { animation: info-chip-in .32s cubic-bezier(.22, 1, .36, 1) both; animation-delay: calc(min(var(--chip-index, 0), 8) * 28ms); }
+@keyframes info-chip-in { from { opacity: 0; transform: translateY(4px) scale(.96); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .card-ribbon-band, .card-ribbon-band::after, .info-chip-in { animation: none !important; transition: none !important; }
+}
+
+/* Barre d’action mobile (paiement, candidature) au-dessus de la navigation : la bulle de
+   messagerie remonte pour ne pas couvrir son bouton. */
+@media (max-width: 1023px) {
+  body:has([data-mobile-action-bar]) [data-testid="messenger-bubble"] { bottom: calc(env(safe-area-inset-bottom) + 9.25rem); }
+}
