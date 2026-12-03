@@ -1,11 +1,13 @@
 
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-
   <url>
-    <loc>https://serasera.net/</loc>
-    <changefreq>daily</changefreq>
-    <priority>1.0</priority>
+    <loc>https://www.serasera.net/</loc>
   </url>
-
+  <url>
+    <loc>https://www.serasera.net/about</loc>
+  </url>
+  <url>
+    <loc>https://www.serasera.net/contact</loc>
+  </url>
 </urlset>
