@@ -10,12 +10,13 @@ import { useGoogleOneTap } from "@/lib/google-one-tap";
 import { acceptRegistrationTerms, hasAcceptedRegistrationTerms } from "@/lib/registration-terms";
 import { trpc } from "@/lib/trpc";
 import { AccentTitle, HERO_TEXT_CLASS, HERO_TITLE_CLASS, HeroBand, HeroOverlap } from "@/components/HeroBand";
-import { CityOptions, PasswordStrength, PlatformStats } from "@/components/auth-ux";
+import { CityOptions, PasswordStrength } from "@/components/auth-ux";
 import { EMAIL_VALIDATION_MESSAGE, isValidEmailAddress } from "@/lib/email";
 import { cn } from "@/lib/utils";
-import { AlertCircle, ArrowRight, ArrowUpRight, Building2, Check, Cookie, LockKeyhole, Loader2, Mail, MailCheck, MapPin, Search, Send, Sparkles, UserPlus, UserRound } from "lucide-react";
+import { AlertCircle, ArrowRight, ArrowUpRight, BriefcaseBusiness, Building2, Check, Cookie, LockKeyhole, Loader2, Mail, MailCheck, MapPin, Megaphone, MessagesSquare, Sparkles, Store, UserPlus, UserRound, UsersRound, Wrench } from "lucide-react";
 import React, { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
+import { useLocation } from "wouter";
 
 export type AuthDialogMode = "login" | "register" | "forgot" | "reset";
 
@@ -30,18 +31,38 @@ const WELCOME_LANGUAGE_KEY = "serasera_welcome_language";
 
 type WelcomeLanguage = "fr" | "mg";
 
+/**
+ * Ce qu’on peut faire sur Serasera, une tuile par usage : `href` pour les pages ouvertes aux
+ * visiteurs, sans `href` quand un compte est nécessaire (la tuile mène alors à l’inscription).
+ */
+const WELCOME_USES = [
+  { id: "network", icon: UsersRound, href: "/" },
+  { id: "offers", icon: BriefcaseBusiness, href: "/offres" },
+  { id: "services", icon: Wrench, href: "/offres/services" },
+  { id: "market", icon: Store, href: "/marketplace" },
+  { id: "publish", icon: Megaphone, href: null },
+  { id: "groups", icon: MessagesSquare, href: null },
+] as const;
+
+type WelcomeUseId = typeof WELCOME_USES[number]["id"];
+
 /** Textes de la fenêtre de bienvenue : en français par défaut, en malagasy au choix du visiteur. */
-const WELCOME_COPY = {
+const WELCOME_COPY: Record<WelcomeLanguage, { eyebrow: string; title: string; accent: string; description: string; question: string; uses: Record<WelcomeUseId, { title: string; text: string }>; accountRequired: string; register: string; explore: string; loginQuestion: string; login: string }> = {
   fr: {
     eyebrow: "Bienvenue sur Serasera",
-    title: "Trouvez votre prochaine opportunité",
-    accent: "prochaine opportunité",
-    description: "Le réseau qui relie candidats et recruteurs à Madagascar.",
-    points: [
-      { title: "Emplois, stages, formations", text: "Tout au même endroit." },
-      { title: "Postulez simplement", text: "En quelques clics, avec votre profil." },
-      { title: "Vous recrutez ?", text: "Publiez et recevez des candidatures." },
-    ],
+    title: "Un réseau, plein de possibilités",
+    accent: "plein de possibilités",
+    description: "Réseau professionnel, services et opportunités à Madagascar.",
+    question: "Que voulez-vous faire ?",
+    uses: {
+      network: { title: "Réseau pro", text: "Suivez les publications." },
+      offers: { title: "Opportunités", text: "Emplois, stages, formations." },
+      services: { title: "Services", text: "Trouvez un prestataire." },
+      market: { title: "Marketplace", text: "Billets, places, visuels." },
+      publish: { title: "Publier", text: "Offre, service ou annonce." },
+      groups: { title: "Groupes", text: "Sondages, dépenses partagées." },
+    },
+    accountRequired: "compte requis",
     register: "Créer mon compte",
     explore: "Explorer sans compte",
     loginQuestion: "Déjà inscrit ?",
@@ -51,21 +72,23 @@ const WELCOME_COPY = {
     eyebrow: "Tongasoa eto amin’ny Serasera",
     title: "Sehatra natao ho an’ny rehetra.",
     accent: "ho an’ny rehetra.",
-    description: "Ny tambajotra mampifandray ny mpitady asa sy ny mpampiasa eto Madagasikara.",
-    points: [
-      { title: "Asa, fanazarana asa, fiofanana", text: "Hita amin’ny toerana iray." },
-      { title: "Mandefasa tinady mora foana", text: "Haingana, miaraka amin’ny mombamomba anao." },
-      { title: "Mitady mpiasa ve ianao?", text: "Avoahy ny tolotrao, raiso ny tinady." },
-    ],
+    description: "Tambajotra matihanina, serivisy ary tolotra eto Madagasikara.",
+    question: "Inona no tianao hatao?",
+    uses: {
+      network: { title: "Tambajotra", text: "Araho ny zava-baovao." },
+      offers: { title: "Tolotra", text: "Asa, fanazarana, fiofanana." },
+      services: { title: "Serivisy", text: "Mitadiava mpanome tolotra." },
+      market: { title: "Marketplace", text: "Tapakila, toerana, sary." },
+      publish: { title: "Hamoaka", text: "Tolotra, serivisy, filazana." },
+      groups: { title: "Vondrona", text: "Fitsapan-kevitra, fandaniana." },
+    },
+    accountRequired: "mila kaonty",
     register: "Hamorona kaonty",
     explore: "Hijery aloha",
     loginQuestion: "Efa manana kaonty ?",
     login: "Hiditra",
   },
-} as const;
-
-/** Icône de chacun des trois points, dans le même ordre pour les deux langues. */
-const WELCOME_POINT_ICONS = [Search, Send, Building2] as const;
+};
 
 function GoogleMark({ className }: { className?: string }) {
   return <svg viewBox="0 0 24 24" aria-hidden="true" className={className}>
@@ -452,6 +475,7 @@ export function AuthDialog({ open, onOpenChange, initialMode = "login" }: { open
 }
 
 export function WelcomeDialog({ isAuthenticated, isAuthLoading, onSelectMode }: { isAuthenticated: boolean; isAuthLoading: boolean; onSelectMode: (mode: AuthDialogMode) => void }) {
+  const [, setLocation] = useLocation();
   const [open, setOpen] = useState(false);
   const [language, setLanguage] = useState<WelcomeLanguage>(() => getStorageValue(WELCOME_LANGUAGE_KEY) === "mg" ? "mg" : "fr");
   const chooseLanguage = (next: WelcomeLanguage) => { setLanguage(next); setStorageValue(WELCOME_LANGUAGE_KEY, next); };
@@ -465,6 +489,13 @@ export function WelcomeDialog({ isAuthenticated, isAuthLoading, onSelectMode }: 
   const selectMode = (mode: AuthDialogMode) => {
     dismiss();
     onSelectMode(mode);
+  };
+
+  // Une tuile ouvre sa page ; celles qui demandent un compte mènent à l’inscription.
+  const openUse = (href: string | null) => {
+    if (!href) return selectMode("register");
+    dismiss();
+    setLocation(href);
   };
 
   useEffect(() => {
@@ -496,16 +527,19 @@ export function WelcomeDialog({ isAuthenticated, isAuthLoading, onSelectMode }: 
           <DialogDescription className={HERO_TEXT_CLASS}>{copy.description}</DialogDescription>
         </HeroBand>
         <HeroOverlap cardClassName="space-y-3 p-4">
-          <ul className="space-y-2">
-            {copy.points.map((point, index) => {
-              const Icon = WELCOME_POINT_ICONS[index];
-              return <li key={`${language}-${point.title}`} className="animate-rise flex items-center gap-3" style={{ "--rise-index": index + 1 } as React.CSSProperties}>
-                <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary"><Icon aria-hidden="true" className="size-4" /></span>
-                <span className="min-w-0"><span className="block text-sm font-extrabold text-foreground">{point.title}</span><span className="block text-[13px] leading-5 text-muted-foreground">{point.text}</span></span>
-              </li>;
-            })}
+          <p id="welcome-uses-title" className="text-sm font-extrabold text-foreground">{copy.question}</p>
+          <ul aria-labelledby="welcome-uses-title" className="grid grid-cols-2 gap-2">
+            {WELCOME_USES.map(({ id, icon: Icon, href }, index) => <li key={`${language}-${id}`} className="animate-rise flex" style={{ "--rise-index": index + 1 } as React.CSSProperties}>
+              <button type="button" data-testid={`welcome-use-${id}`} onClick={() => openUse(href)} className="group/use flex w-full min-w-0 flex-col items-start gap-0.5 rounded-xl border border-border/80 bg-card px-2.5 py-2 text-left transition-[border-color,background-color,transform] duration-150 hover:-translate-y-0.5 hover:border-primary/40 hover:bg-primary/[.04] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                <span className="flex w-full items-center gap-1.5">
+                  <Icon aria-hidden="true" className="size-4 shrink-0 text-primary transition-transform duration-150 group-hover/use:scale-110" />
+                  <span className="min-w-0 flex-1 truncate text-[13px] font-extrabold text-foreground">{copy.uses[id].title}</span>
+                  {!href && <span className="shrink-0 text-muted-foreground" title={copy.accountRequired}><LockKeyhole aria-hidden="true" className="size-3" /><span className="sr-only">({copy.accountRequired})</span></span>}
+                </span>
+                <span className="text-[11px] leading-4 text-muted-foreground">{copy.uses[id].text}</span>
+              </button>
+            </li>)}
           </ul>
-          <PlatformStats language={language} className="border-t border-border pt-3" />
           <Button type="button" onClick={() => selectMode("register")} className="group h-12 w-full rounded-xl text-[15px] font-extrabold"><UserPlus className="size-4" />{copy.register}<ArrowRight aria-hidden="true" className="size-4 transition-transform duration-200 group-hover:translate-x-1" /></Button>
           <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs">
             <button type="button" onClick={dismiss} className="py-1 font-bold text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">{copy.explore}</button>
