@@ -1,4 +1,6 @@
 import { useAuth } from "@/_core/hooks/useAuth";
+import { PollChoiceList, pollDraftChanged, pollPicked, type PollDraft } from "@/components/groups/PollChoices";
+import { ProgressRing } from "@/components/groups/visuals";
 import { formatRelativeDate } from "@/components/serasera";
 import { trpc } from "@/lib/trpc";
 import { cn } from "@/lib/utils";
@@ -20,9 +22,9 @@ export type CollabFeedItem = { kind: "poll" | "delphi"; [key: string]: any };
 export type PollItem = any;
 export type DelphiItem = any;
 
-const KIND_STYLES: Record<CollabFeedItem["kind"], { label: string; icon: LucideIcon; tone: string }> = {
-  poll: { label: "Sondage", icon: CalendarCheck, tone: "bg-sky-500/12 text-sky-600 dark:text-sky-400" },
-  delphi: { label: "Étude Delphi", icon: Target, tone: "bg-violet-500/12 text-violet-600 dark:text-violet-400" },
+const KIND_STYLES: Record<CollabFeedItem["kind"], { label: string; icon: LucideIcon; band: string; badge: string }> = {
+  poll: { label: "Sondage", icon: CalendarCheck, band: "border-sky-500/25 bg-sky-500/[.07]", badge: "bg-sky-600" },
+  delphi: { label: "Étude Delphi", icon: Target, band: "border-violet-500/25 bg-violet-500/[.07]", badge: "bg-violet-600" },
 };
 
 /** Options affichées d’emblée sur la publication d’un sondage ; les autres se déplient. */
@@ -57,20 +59,23 @@ function CardShell({ item, context, children, footer, action, clickable = true, 
   const style = KIND_STYLES[item.kind];
   const VisibilityIcon = item.visibility === "public" ? Globe : Lock;
   const open = () => setLocation(item.href);
-  return <article data-testid={`collab-card-${item.kind}`} onClick={clickable ? open : undefined} className={cn("flex h-full w-full min-w-0 flex-col overflow-hidden border bg-card shadow-xs transition-[box-shadow,border-color] duration-200 hover:shadow-md", clickable && "cursor-pointer", item.needsAction ? "border-amber-500/45" : "border-border/80 hover:border-foreground/15", className ?? "rounded-2xl")}>
-    <div className="flex items-center gap-3 px-4 pt-3.5 sm:px-5">
-      <span aria-hidden="true" className="relative grid size-11 shrink-0 place-items-center rounded-xl text-base font-extrabold text-white" style={{ background: item.group.color }}>
-        {groupInitials(item.group.name)}
-        <span className={cn("absolute -bottom-1 -right-1 grid size-5 place-items-center rounded-full ring-2 ring-card", style.tone, "bg-card")}><style.icon className="size-3" /></span>
-      </span>
-      <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-bold text-foreground">{item.group.name}</p>
-        <p className="mt-0.5 flex min-w-0 items-center gap-1 text-xs font-medium text-muted-foreground"><span className="truncate">{style.label} · {context}</span><span aria-hidden="true">·</span><VisibilityIcon className="size-3 shrink-0" /><span className="shrink-0">{COLLAB_VISIBILITY_LABELS[item.visibility]}</span></p>
+  return <article data-testid={`collab-card-${item.kind}`} onClick={clickable ? open : undefined} className={cn("flex h-full w-full min-w-0 flex-col overflow-hidden border bg-card shadow-xs transition-[box-shadow,border-color] duration-200 hover:shadow-md", item.kind === "poll" && "digits-upright", clickable && "cursor-pointer", item.needsAction ? "border-amber-500/45" : "border-border/80 hover:border-foreground/15", className ?? "rounded-2xl")}>
+    {/* Bandeau discret à la couleur du type : sondage ou étude, d’un coup d’œil. */}
+    <div data-testid="collab-card-band" className={cn("border-b px-4 pb-3 pt-3 sm:px-5", style.band)}>
+      <div className="flex items-center gap-2.5">
+        <span aria-hidden="true" className="relative grid size-9 shrink-0 place-items-center rounded-xl text-sm font-extrabold text-white" style={{ background: item.group.color }}>
+          {groupInitials(item.group.name)}
+          <span className={cn("absolute -bottom-1 -right-1 grid size-4 place-items-center rounded-full text-white ring-2 ring-card", style.badge)}><style.icon className="size-2.5" /></span>
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-sm font-bold text-foreground">{item.group.name}</p>
+          <p className="flex min-w-0 items-center gap-1 text-xs font-medium text-muted-foreground"><span className="truncate">{style.label} · {context}</span><span aria-hidden="true">·</span><VisibilityIcon className="size-3 shrink-0" /><span className="shrink-0">{COLLAB_VISIBILITY_LABELS[item.visibility]}</span></p>
+        </div>
+        {item.needsAction && <span className="shrink-0 rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] font-extrabold text-amber-700 dark:text-amber-300">À répondre</span>}
       </div>
-      {item.needsAction && <span className="shrink-0 rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] font-extrabold text-amber-700 dark:text-amber-300">À répondre</span>}
+      <button type="button" onClick={event => { event.stopPropagation(); open(); }} className="mt-2 block text-left font-display text-lg font-extrabold leading-snug tracking-[-.02em] text-foreground hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">{item.title}</button>
     </div>
-    <div className="flex min-w-0 flex-1 flex-col px-4 pb-3.5 pt-3 sm:px-5">
-      <button type="button" onClick={event => { event.stopPropagation(); open(); }} className="text-left font-display text-[17px] font-extrabold leading-snug tracking-[-.02em] text-foreground hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">{item.title}</button>
+    <div className="flex min-w-0 flex-1 flex-col px-4 pb-3.5 pt-2 sm:px-5">
       {children}
     </div>
     <div className="flex items-center justify-between gap-3 border-t border-border/70 bg-secondary/40 px-4 py-2.5 text-xs font-semibold text-muted-foreground sm:px-5">
@@ -82,30 +87,6 @@ function CardShell({ item, context, children, footer, action, clickable = true, 
 
 function Excerpt({ text }: { text: string }) {
   return text ? <p className="mt-1 line-clamp-2 text-sm leading-6 text-muted-foreground">{text}</p> : null;
-}
-
-const ANSWER_BUTTONS: { answer: PollAnswer; icon: LucideIcon; short: string; on: string }[] = [
-  { answer: "yes", icon: Check, short: "Oui", on: "border-emerald-500 bg-emerald-500 text-white" },
-  { answer: "maybe", icon: Check, short: "Si néc.", on: "border-amber-400 bg-amber-400 text-amber-950" },
-  { answer: "no", icon: X, short: "Non", on: "border-foreground/30 bg-foreground/80 text-background" },
-];
-
-/**
- * Choix Oui / Si nécessaire / Non pour une option ; retoucher la réponse choisie l’efface
- * (`onChange(undefined)`). Partagé par la publication du fil et la page du sondage.
- */
-export function PollAnswerSegment({ label, value, allowMaybe, onChange, showLabels = false }: { label: string; value: PollAnswer | undefined; allowMaybe: boolean; onChange: (answer: PollAnswer | undefined) => void; showLabels?: boolean }) {
-  return <div role="radiogroup" aria-label={`Votre réponse : ${label}`} className="flex shrink-0 gap-1">
-    {ANSWER_BUTTONS.filter(entry => allowMaybe || entry.answer !== "maybe").map(entry => {
-      const selected = value === entry.answer;
-      return <button key={entry.answer} type="button" role="radio" aria-checked={selected} aria-label={POLL_ANSWER_LABELS[entry.answer]} title={POLL_ANSWER_LABELS[entry.answer]}
-        onClick={() => onChange(selected ? undefined : entry.answer)}
-        className={cn("inline-flex h-8 items-center gap-1 rounded-lg border px-2 text-[11px] font-extrabold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring", selected ? entry.on : "border-border bg-card text-muted-foreground hover:border-primary/40 hover:text-foreground")}>
-        {entry.answer === "maybe" ? <span aria-hidden="true">(<entry.icon className="inline size-3" strokeWidth={3} />)</span> : <entry.icon aria-hidden="true" className="size-3.5" strokeWidth={3} />}
-        <span aria-hidden="true" className={showLabels ? "inline" : "hidden sm:inline"}>{entry.short}</span>
-      </button>;
-    })}
-  </div>;
 }
 
 /**
@@ -128,14 +109,15 @@ export function PollFeedCard({ item }: { item: PollItem }) {
     onError: error => toast.error(error.message),
   });
   const canVote = item.isMember && item.acceptsVotes;
-  const changed = item.options.some(option => draft[option.id] !== item.myAnswers[option.id]);
-  const answeredCount = item.options.filter(option => draft[option.id]).length;
+  const ids = item.options.map(option => option.id);
+  const changed = pollDraftChanged(ids, draft, item.myAnswers);
+  const picked = pollPicked(ids, draft);
   const shown = expanded ? item.options : item.options.slice(0, POLL_CARD_OPTIONS);
-  const total = Math.max(1, item.respondentCount);
   const context = [item.author ? `proposé par ${item.author}` : null, formatRelativeDate(item.createdAt)].filter(Boolean).join(" · ");
-  const submit = () => vote.mutate({ pollId: item.id, answers: item.options.map(option => ({ optionId: option.id, answer: draft[option.id] ?? "no" })) });
+  const send = (answers: PollDraft) => vote.mutate({ pollId: item.id, answers: item.options.map(option => ({ optionId: option.id, answer: answers[option.id] ?? "no" })) });
+  const submit = () => send(draft);
   const action = canVote
-    ? <button type="button" disabled={!changed || !answeredCount || vote.isPending} onClick={submit} className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-xs font-extrabold text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-50">{vote.isPending ? <Loader2 className="size-3.5 animate-spin" /> : <Send className="size-3.5" />}{item.answered ? "Mettre à jour" : "Envoyer ma réponse"}</button>
+    ? <button type="button" disabled={!changed || !picked || vote.isPending} onClick={submit} className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-xs font-extrabold text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-50">{vote.isPending ? <Loader2 className="size-3.5 animate-spin" /> : <Send className="size-3.5" />}{item.answered ? "Mettre à jour" : "Envoyer ma réponse"}</button>
     : !isAuthenticated && item.acceptsVotes ? <OpenButton href={item.href} label="Se connecter pour répondre" />
       : <OpenButton href={item.href} label={item.acceptsVotes ? "Voir les réponses" : "Voir le résultat"} />;
 
@@ -149,39 +131,25 @@ export function PollFeedCard({ item }: { item: PollItem }) {
         : <span className="inline-flex items-center gap-1 rounded-full bg-secondary px-2 py-0.5"><Lock className="size-3" />Clôturé</span>}
       {item.isMember || !item.acceptsVotes ? null : isAuthenticated && <span className="inline-flex items-center gap-1 rounded-full bg-secondary px-2 py-0.5">Réservé aux membres du groupe</span>}
     </div>
-    <ul aria-label="Options du sondage" className="mt-3 space-y-2">
-      {shown.map(option => {
-        const final = option.id === item.finalOptionId;
-        const highlight = final || (option.best && !item.finalOptionId);
-        const label = item.pollKind === "dates" && option.startsAt ? `${formatPollSlot(option.startsAt)}${option.label ? ` · ${option.label}` : ""}` : option.label;
-        const mine = draft[option.id];
-        return <li key={option.id} className={cn("min-w-0 rounded-xl border px-3 py-2.5 transition-colors", mine === "yes" ? "border-emerald-500/40 bg-emerald-500/[.05]" : mine === "maybe" ? "border-amber-400/50 bg-amber-400/[.06]" : "border-border/70")}>
-          <div className="flex items-center gap-3">
-            <div className="min-w-0 flex-1">
-              <div className="flex items-center justify-between gap-2 text-sm">
-                <span className={cn("min-w-0 truncate font-bold", highlight ? "text-emerald-700 dark:text-emerald-300" : "text-foreground")}>{highlight && <Trophy aria-hidden="true" className="mr-1 inline size-3.5 -translate-y-px" />}{label}{final && <span className="ml-1.5 rounded bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-extrabold">Retenue</span>}</span>
-                <span className="shrink-0 text-xs font-extrabold tabular-nums text-foreground"><Check aria-hidden="true" className="mr-0.5 inline size-3 text-emerald-600" />{option.yes}{option.maybe > 0 && <span className="ml-1 text-amber-700 dark:text-amber-300">+{option.maybe}</span>}<span className="sr-only"> oui{option.maybe ? `, ${option.maybe} si nécessaire` : ""}</span></span>
-              </div>
-              <div aria-hidden="true" className="mt-1.5 flex h-1.5 overflow-hidden rounded-full bg-secondary">
-                <span className={cn("h-full", highlight ? "bg-emerald-500" : "bg-primary/70")} style={{ width: `${(option.yes / total) * 100}%` }} />
-                <span className="h-full bg-amber-400/70" style={{ width: `${(option.maybe / total) * 100}%` }} />
-              </div>
-            </div>
-            {canVote && <PollAnswerSegment label={label} value={mine} allowMaybe={item.allowMaybe}
-              onChange={answer => setDraft(current => { const next = { ...current }; if (answer) next[option.id] = answer; else delete next[option.id]; return next; })} />}
-          </div>
-        </li>;
-      })}
-    </ul>
+    {canVote && <p className="mt-3 text-sm font-extrabold">Cochez ce qui vous convient</p>}
+    <div className="mt-2">
+      <PollChoiceList respondents={item.respondentCount} draft={draft} allowMaybe={item.allowMaybe} canVote={canVote} onChange={setDraft}
+        options={shown.map(option => ({ id: option.id, yes: option.yes, maybe: option.maybe, best: option.best && !item.finalOptionId, final: option.id === item.finalOptionId,
+          startsAt: item.pollKind === "dates" ? option.startsAt : null,
+          label: item.pollKind === "dates" && option.startsAt ? `${formatPollSlot(option.startsAt)}${option.label ? ` · ${option.label}` : ""}` : option.label }))} />
+    </div>
     {item.options.length > POLL_CARD_OPTIONS && <button type="button" onClick={() => setExpanded(value => !value)} aria-expanded={expanded} className="mt-2 inline-flex items-center gap-1 self-start text-xs font-extrabold text-primary hover:underline">{expanded ? "Réduire" : `Afficher ${plural(item.options.length - POLL_CARD_OPTIONS, "autre option", "autres options")}`}<ChevronDown className={cn("size-3.5 transition-transform", expanded && "rotate-180")} /></button>}
-    {canVote && <p className="mt-2 text-[11px] text-muted-foreground">Une option sans réponse compte comme « Non ». {answeredCount}/{item.options.length} répondue{answeredCount > 1 ? "s" : ""}.</p>}
+    {canVote && <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
+      <span role="status">{picked ? `${plural(picked, "choix sélectionné", "choix sélectionnés")}` : "Rien de coché pour l’instant"}</span>
+      <button type="button" disabled={vote.isPending} onClick={() => { setDraft({}); send({}); }} className="font-bold underline-offset-2 hover:text-foreground hover:underline">Aucune ne me convient</button>
+    </div>}
   </CardShell>;
 }
 
 /** Bande de l’intervalle interquartile et médiane, sur l’étendue de la question. */
 function MiniRange({ minValue, maxValue, q1, q3, median, mine }: { minValue: number; maxValue: number; q1: number; q3: number; median: number; mine?: number }) {
   const at = (value: number) => `${((value - minValue) / Math.max(1, maxValue - minValue)) * 100}%`;
-  return <span aria-hidden="true" className="relative mt-1.5 block h-1.5 rounded-full bg-secondary">
+  return <span aria-hidden="true" className="relative mt-2 mb-1 block h-2.5 rounded-full bg-secondary">
     <span className="absolute inset-y-0 rounded-full bg-violet-500/35" style={{ left: at(q1), width: `calc(${at(q3)} - ${at(q1)})`, minWidth: 3 }} />
     <span className="absolute -top-1 h-3.5 w-1 -translate-x-1/2 rounded-full bg-violet-600" style={{ left: at(median) }} />
     {mine != null && <span title="Votre réponse précédente" className="absolute top-1/2 size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-card bg-amber-500" style={{ left: at(mine) }} />}
@@ -244,7 +212,10 @@ export function DelphiFeedCard({ item }: { item: DelphiItem }) {
       {item.publishedRound > 0 && <span className={cn("inline-flex items-center gap-1 rounded-full px-2 py-0.5", item.consensusCount === item.questionCount && item.questionCount ? "bg-emerald-500/12 text-emerald-700 dark:text-emerald-300" : "bg-secondary text-muted-foreground")}><CheckCircle2 className="size-3" />Consensus {item.consensusCount}/{item.questionCount}</span>}
       {!item.isMember && isAuthenticated && collecting && <span className="rounded-full bg-secondary px-2 py-0.5 text-muted-foreground">Panel réservé aux membres du groupe</span>}
     </div>
-    {collecting && <div aria-hidden="true" className="mt-3 h-1.5 overflow-hidden rounded-full bg-secondary"><span className="block h-full rounded-full bg-violet-500" style={{ width: `${participation}%` }} /></div>}
+    {collecting && <div className="mt-2.5 flex items-center gap-3 rounded-xl bg-violet-500/[.07] px-3 py-2">
+      <ProgressRing percent={participation} label="Participation au tour" size={48} />
+      <p className="min-w-0 text-xs font-semibold text-muted-foreground"><span className="block text-sm font-extrabold text-foreground">Participation au tour {item.currentRound}</span>{plural(item.respondents, "panéliste")} sur {item.memberCount}</p>
+    </div>}
     <ol aria-label="Questions de l’étude" className="mt-3 space-y-2.5">
       {shown.map((question, index) => {
         const entry = draft[question.id] ?? { value: "", comment: "", withComment: false };

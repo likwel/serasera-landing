@@ -88,7 +88,12 @@ const handlers: Record<string, (input: any) => unknown> = {
     const poll: any = collabFeed.find(item => item.kind === "poll" && item.id === input.pollId);
     if (poll) {
       const myAnswers = Object.fromEntries(input.answers.map((entry: any) => [entry.optionId, entry.answer]));
-      collabFeed[collabFeed.indexOf(poll)] = { ...poll, myAnswers, answered: true, needsAction: false, respondentCount: poll.respondentCount + (poll.answered ? 0 : 1) };
+      // Mon ancien vote est retiré, le nouveau ajouté ; points comme `tallyPoll` (Oui 2, Si nécessaire 1).
+      const count = (option: any, answer: string) => option[answer] - (poll.myAnswers[option.id] === answer ? 1 : 0) + (myAnswers[option.id] === answer ? 1 : 0);
+      const options = poll.options.map((option: any) => ({ ...option, yes: count(option, "yes"), maybe: count(option, "maybe") }));
+      const score = (option: any) => option.yes * 2 + option.maybe;
+      const top = Math.max(0, ...options.map(score));
+      collabFeed[collabFeed.indexOf(poll)] = { ...poll, options: options.map((option: any) => ({ ...option, best: top > 0 && score(option) === top })), myAnswers, answered: true, needsAction: false, respondentCount: poll.respondentCount + (poll.answered ? 0 : 1) };
     }
     return { success: true };
   },

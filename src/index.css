@@ -758,3 +758,7 @@ main [class*="rounded-[3"] { border-radius: 12px; }
 @media (max-width: 1023px) {
   body:has([data-mobile-action-bar]) [data-testid="messenger-bubble"] { bottom: calc(env(safe-area-inset-bottom) + 9.25rem); }
 }
+
+/* Sondages : chiffres droits. Ailleurs, « Serasera Digits » les dessine en italique. */
+.digits-upright, .digits-upright .font-display, .digits-upright .font-numeric { font-family: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif; }
+.digits-upright .font-numeric { font-style: normal; }
