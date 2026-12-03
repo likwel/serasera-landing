@@ -13,8 +13,8 @@ import { AccentTitle, HERO_TEXT_CLASS, HERO_TITLE_CLASS, HeroBand, HeroOverlap }
 import { CityOptions, PasswordStrength, PlatformStats } from "@/components/auth-ux";
 import { EMAIL_VALIDATION_MESSAGE, isValidEmailAddress } from "@/lib/email";
 import { cn } from "@/lib/utils";
-import { AlertCircle, ArrowUpRight, Building2, Check, Cookie, LockKeyhole, Loader2, Mail, MailCheck, MapPin, Search, Sparkles, UserPlus, UserRound } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { AlertCircle, ArrowRight, ArrowUpRight, Building2, Check, Cookie, LockKeyhole, Loader2, Mail, MailCheck, MapPin, Search, Send, Sparkles, UserPlus, UserRound } from "lucide-react";
+import React, { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
 export type AuthDialogMode = "login" | "register" | "forgot" | "reset";
@@ -26,6 +26,46 @@ const GUEST_INVITE_DISMISS_KEY = "serasera_guest_invite_dismissed_at";
 const GUEST_INVITE_DELAY_MS = 45_000;
 const GUEST_INVITE_COOLDOWN_MS = 24 * 60 * 60 * 1_000;
 const GUEST_INVITE_RETRY_MS = 15_000;
+const WELCOME_LANGUAGE_KEY = "serasera_welcome_language";
+
+type WelcomeLanguage = "fr" | "mg";
+
+/** Textes de la fenêtre de bienvenue : en français par défaut, en malagasy au choix du visiteur. */
+const WELCOME_COPY = {
+  fr: {
+    eyebrow: "Bienvenue sur Serasera",
+    title: "Trouvez votre prochaine opportunité",
+    accent: "prochaine opportunité",
+    description: "Le réseau qui relie candidats et recruteurs à Madagascar.",
+    points: [
+      { title: "Emplois, stages, formations", text: "Tout au même endroit." },
+      { title: "Postulez simplement", text: "En quelques clics, avec votre profil." },
+      { title: "Vous recrutez ?", text: "Publiez et recevez des candidatures." },
+    ],
+    register: "Créer mon compte",
+    explore: "Explorer sans compte",
+    loginQuestion: "Déjà inscrit ?",
+    login: "Se connecter",
+  },
+  mg: {
+    eyebrow: "Tongasoa eto amin’ny Serasera",
+    title: "Sehatra natao ho an’ny rehetra.",
+    accent: "ho an’ny rehetra.",
+    description: "Ny tambajotra mampifandray ny mpitady asa sy ny mpampiasa eto Madagasikara.",
+    points: [
+      { title: "Asa, fanazarana asa, fiofanana", text: "Hita amin’ny toerana iray." },
+      { title: "Mandefasa tinady mora foana", text: "Haingana, miaraka amin’ny mombamomba anao." },
+      { title: "Mitady mpiasa ve ianao?", text: "Avoahy ny tolotrao, raiso ny tinady." },
+    ],
+    register: "Hamorona kaonty",
+    explore: "Hijery aloha",
+    loginQuestion: "Efa manana kaonty ?",
+    login: "Hiditra",
+  },
+} as const;
+
+/** Icône de chacun des trois points, dans le même ordre pour les deux langues. */
+const WELCOME_POINT_ICONS = [Search, Send, Building2] as const;
 
 function GoogleMark({ className }: { className?: string }) {
   return <svg viewBox="0 0 24 24" aria-hidden="true" className={className}>
@@ -413,6 +453,8 @@ export function AuthDialog({ open, onOpenChange, initialMode = "login" }: { open
 
 export function WelcomeDialog({ isAuthenticated, isAuthLoading, onSelectMode }: { isAuthenticated: boolean; isAuthLoading: boolean; onSelectMode: (mode: AuthDialogMode) => void }) {
   const [open, setOpen] = useState(false);
+  const [language, setLanguage] = useState<WelcomeLanguage>(() => getStorageValue(WELCOME_LANGUAGE_KEY) === "mg" ? "mg" : "fr");
+  const chooseLanguage = (next: WelcomeLanguage) => { setLanguage(next); setStorageValue(WELCOME_LANGUAGE_KEY, next); };
 
   const dismiss = () => {
     setSessionValue(WELCOME_DISMISS_KEY, "seen");
@@ -439,27 +481,36 @@ export function WelcomeDialog({ isAuthenticated, isAuthLoading, onSelectMode }: 
 
   if (isAuthenticated || isAuthLoading) return null;
 
+  const copy = WELCOME_COPY[language];
   return (
     <Dialog open={open} onOpenChange={nextOpen => { if (nextOpen) setOpen(true); else dismiss(); }}>
-      <DialogContent data-testid="welcome-dialog" overlayClassName="z-[70]" className="dialog-close-light z-[70] max-h-[min(760px,calc(100dvh-1.5rem))] gap-0 overflow-y-auto overscroll-contain rounded-[22px] border-border p-0 sm:max-w-[460px]">
-        <HeroBand eyebrow="Tongasoa eto amin’ny Réseau Serasera" className="pr-12 sm:pr-14">
-          <DialogTitle className={HERO_TITLE_CLASS}><AccentTitle text="Sehatra natao ho an’ny rehetra." /></DialogTitle>
-          <DialogDescription className={HERO_TEXT_CLASS}>Serasera dia sehatra mampifandray ireo mpitady asa, mpampiasa ary mpisehatra matihanina, mba hahafahan’izy ireo mifanerasera amin’ny alalan’ny fandefasana tolotra sy tinady.</DialogDescription>
+      {/* Le focus va à la fenêtre elle-même : aucun bouton n’apparaît présélectionné à l’ouverture. */}
+      <DialogContent data-testid="welcome-dialog" lang={language} overlayClassName="z-[70]" onOpenAutoFocus={event => { event.preventDefault(); (event.currentTarget as HTMLElement | null)?.focus(); }} className="dialog-close-light z-[70] max-h-[min(760px,calc(100dvh-1.5rem))] gap-0 overflow-y-auto overscroll-contain rounded-[22px] border-border p-0 sm:max-w-[440px]">
+        <HeroBand className="pb-12 pr-12 sm:pb-12 sm:pr-14" eyebrow={<span className="flex items-center justify-between gap-2">
+          <span>{copy.eyebrow}</span>
+          <span role="group" aria-label="Langue · Fiteny" className="inline-flex shrink-0 rounded-full bg-white/15 p-0.5">
+            {(["fr", "mg"] as const).map(option => <button key={option} type="button" aria-pressed={language === option} aria-label={option === "fr" ? "Français" : "Malagasy"} onClick={() => chooseLanguage(option)} className={cn("rounded-full px-2 py-0.5 text-[11px] font-extrabold uppercase transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white", language === option ? "bg-white text-[var(--hero-from)]" : "text-white/80 hover:text-white")}>{option}</button>)}
+          </span>
+        </span>}>
+          <DialogTitle className={HERO_TITLE_CLASS}><AccentTitle text={copy.title} accent={copy.accent} /></DialogTitle>
+          <DialogDescription className={HERO_TEXT_CLASS}>{copy.description}</DialogDescription>
         </HeroBand>
-        <HeroOverlap cardClassName="space-y-4 p-4 sm:p-5">
-          <section className="flex gap-3">
-            <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary"><Search className="size-5" /></span>
-            <div className="min-w-0">
-              <p className="text-sm font-extrabold text-foreground">Mitady asa ve ianao?</p>
-              <p className="mt-1 text-sm leading-6 text-muted-foreground">Hahita tolotra asa, fiofanana ary fanazarana asa isan-karazany eto amin’ny Serasera ianao. Midira na mamoròna kaonty mba hahafahanao mahita asa sy ireo mpampiasa, ary ireo tolotra mifanaraka amin’ny fahaizanao sy ny tanjonao.</p>
-            </div>
-          </section>
-          <PlatformStats language="mg" className="border-t border-border pt-4" />
-          <div className="grid gap-2 sm:grid-cols-2">
-            <Button type="button" variant="outline" onClick={dismiss} className="h-11 rounded-xl font-bold">Hijery ny Réseau</Button>
-            <Button type="button" onClick={() => selectMode("register")} className="h-11 rounded-xl font-bold"><UserPlus className="size-4" />Hamorona kaonty</Button>
+        <HeroOverlap cardClassName="space-y-3 p-4">
+          <ul className="space-y-2">
+            {copy.points.map((point, index) => {
+              const Icon = WELCOME_POINT_ICONS[index];
+              return <li key={`${language}-${point.title}`} className="animate-rise flex items-center gap-3" style={{ "--rise-index": index + 1 } as React.CSSProperties}>
+                <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary"><Icon aria-hidden="true" className="size-4" /></span>
+                <span className="min-w-0"><span className="block text-sm font-extrabold text-foreground">{point.title}</span><span className="block text-[13px] leading-5 text-muted-foreground">{point.text}</span></span>
+              </li>;
+            })}
+          </ul>
+          <PlatformStats language={language} className="border-t border-border pt-3" />
+          <Button type="button" onClick={() => selectMode("register")} className="group h-12 w-full rounded-xl text-[15px] font-extrabold"><UserPlus className="size-4" />{copy.register}<ArrowRight aria-hidden="true" className="size-4 transition-transform duration-200 group-hover:translate-x-1" /></Button>
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs">
+            <button type="button" onClick={dismiss} className="py-1 font-bold text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">{copy.explore}</button>
+            <p className="text-muted-foreground">{copy.loginQuestion} <button type="button" onClick={() => selectMode("login")} className="py-1 font-extrabold text-primary underline-offset-4 hover:underline">{copy.login}</button></p>
           </div>
-          <button type="button" onClick={() => selectMode("login")} className="mx-auto block text-xs font-bold text-primary underline-offset-4 hover:underline">Efa manana kaonty aho</button>
         </HeroOverlap>
       </DialogContent>
     </Dialog>

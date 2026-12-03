@@ -1,6 +1,6 @@
 import { useAuth } from "@/_core/hooks/useAuth";
 import { HERO_TEXT_CLASS, HERO_TITLE_CLASS, HeroBand, HeroOverlap } from "@/components/HeroBand";
-import { ApplicationSheet } from "@/components/ApplicationSheet";
+import { openDemoApplyDialog } from "@/components/DemoApplyDialog";
 import { CollabFeedCard, interleaveFeed, type CollabFeedItem } from "@/components/groups/CollabFeedCards";
 import { AuthDialog, type AuthDialogMode } from "@/components/visitor-access";
 import { Button } from "@/components/ui/button";
@@ -99,7 +99,6 @@ export default function Home() {
   // Sondages et études Delphi des groupes : publiés dans le fil, on y répond sur place.
   const collabQuery = trpc.groups.feed.useQuery(undefined, { staleTime: 30_000 });
   const directoryQuery = trpc.directory.forRole.useQuery(undefined, { enabled: isAuthenticated && profileQuery.data?.role === "company" });
-  const [applicationTarget, setApplicationTarget] = useState<{ id: number; title: string; requiredDocuments?: NetworkPost["requiredDocuments"]; requiresSalaryExpectation?: boolean } | null>(null);
   const [visiblePostCount, setVisiblePostCount] = useState(NETWORK_PAGE_SIZE);
   const [mobilePanelsOpen, setMobilePanelsOpen] = useState(false);
   const [loadMoreAuthGateOpen, setLoadMoreAuthGateOpen] = useState(false);
@@ -168,13 +167,8 @@ export default function Home() {
     <div className="mb-3"><h2 className="text-base font-extrabold tracking-[-.025em] text-foreground"><AccentTitle text="Profils suggérés" /></h2><p className="mt-0.5 text-xs text-muted-foreground">Selon votre secteur, vos compétences et votre localisation.</p></div>
     {suggestionsQuery.isLoading ? <div className="flex gap-2 overflow-hidden"><div className="h-32 min-w-[84%] animate-pulse rounded-2xl bg-secondary/70 sm:min-w-[300px]" /><div className="h-32 min-w-[84%] animate-pulse rounded-2xl bg-secondary/70 sm:min-w-[300px]" /></div> : <Carousel data-testid="network-suggested-profiles-slider" opts={{ align: "start", dragFree: true }} className="relative lg:px-10"><CarouselContent className="-ml-2 touch-pan-x">{suggestionsQuery.data?.map(profile => <CarouselItem key={`${profile.profileType}-${profile.profileId}`} className="basis-full cursor-grab pl-2 active:cursor-grabbing lg:basis-1/2"><article className="h-full rounded-2xl border border-border/75 bg-card p-3 shadow-[0_10px_20px_-20px_rgb(15_23_42_/_0.75)]"><div className="flex min-w-0 items-start gap-2.5"><ProfileAvatar photoUrl={profile.photoUrl} name={profile.name} role={profile.profileType} className="size-11 rounded-xl" /><div className="min-w-0 flex-1"><div className="flex min-w-0 items-center gap-1"><button type="button" onClick={() => setLocation(profile.href)} className="min-w-0 truncate text-left text-sm font-extrabold text-foreground transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">{profile.name}</button><ProfileBadge verified={profile.isVerified} userId={profile.userId} /></div><p className="mt-0.5 truncate text-xs font-medium text-muted-foreground">{profile.headline || profile.sector || (profile.profileType === "company" ? "Recruteur Serasera" : "Talent Serasera")}</p></div></div><div className="mt-3 flex min-h-5 items-center gap-1.5 text-[11px] font-semibold text-muted-foreground">{profile.location ? <><MapPin className="size-3.5 shrink-0 text-primary" /><span className="truncate">{profile.location}</span></> : <span className="truncate">{profile.sector || "Membre Serasera"}</span>}</div><div className="mt-3 flex items-center justify-between gap-2"><Button type="button" variant="outline" size="sm" onClick={() => setLocation(profile.href)} className="h-8 rounded-lg border-primary/20 px-2.5 text-xs font-extrabold text-primary hover:bg-primary/10">Voir le profil<ArrowUpRight className="ml-1 size-3" /></Button><FollowProfileButton targetUserId={profile.userId} followed={profile.followedByMe} compact className="h-8 rounded-full" /></div></article></CarouselItem>)}<CarouselItem className="basis-full pl-2 lg:basis-1/2"><article data-testid="network-suggested-profiles-more" className="flex h-full min-h-[164px] flex-col justify-center rounded-2xl border border-dashed border-primary/30 bg-primary/[.045] p-4"><span className="text-[11px] font-semibold uppercase tracking-[.12em] text-muted-foreground">Encore des profils</span><h3 className="mt-2 text-base font-extrabold tracking-[-.025em] text-foreground">Découvrez davantage de profils</h3><Button type="button" variant="outline" size="sm" onClick={() => setLocation("/profil")} className="mt-3 w-fit rounded-lg border-primary/25 px-3 text-xs font-extrabold text-primary hover:bg-primary/10">Voir plus<ArrowUpRight className="ml-1 size-3" /></Button></article></CarouselItem></CarouselContent>{suggestedProfilesCount > 0 && <><CarouselPrevious aria-label="Voir les profils suggérés précédents" className="top-1/2 hidden size-8 border-primary/20 bg-card/95 shadow-sm lg:!left-1 lg:!inline-flex" /><CarouselNext aria-label="Voir les profils suggérés suivants" className="top-1/2 hidden size-8 border-primary/20 bg-card/95 shadow-sm lg:!right-1 lg:!inline-flex" /></>}</Carousel>}
   </section> : null;
-  const viewerRole = profileQuery.data?.role;
   // Référence stable : les cartes du fil sont mémoïsées et ne se re-rendent pas pour rien.
-  const handleApply = useCallback((post: NetworkPost) => {
-    if (!isAuthenticated) return toast.info("Connectez-vous pour déposer votre candidature.");
-    if (viewerRole !== "candidate") return toast.error("La candidature est disponible depuis un profil candidat.");
-    setApplicationTarget({ id: post.id, title: post.title, requiredDocuments: post.requiredDocuments, requiresSalaryExpectation: post.requiresSalaryExpectation });
-  }, [isAuthenticated, viewerRole]);
+  const handleApply = useCallback((_post: NetworkPost) => openDemoApplyDialog(), []);
   // content-visibility : le navigateur ne calcule ni ne peint les publications hors écran.
   const renderFeedPost = (post: NetworkPost, index: number) => <div key={post.feedId} className="animate-rise [contain-intrinsic-size:auto_620px] [content-visibility:auto]" style={{ "--rise-index": index % NETWORK_PAGE_SIZE } as React.CSSProperties}>
     {post.kind === "announcement"
@@ -300,7 +294,6 @@ export default function Home() {
           <InstitutionalLinks />
         </aside>
       </div>
-      <ApplicationSheet job={applicationTarget} onOpenChange={open => { if (!open) setApplicationTarget(null); }} />
       <Dialog open={loadMoreAuthGateOpen} onOpenChange={setLoadMoreAuthGateOpen}>
         <DialogContent data-testid="network-load-more-auth-gate" className="dialog-close-light max-h-[calc(100dvh-1.5rem)] gap-0 overflow-y-auto overscroll-contain rounded-[22px] border-border p-0 sm:max-w-[440px]">
           <HeroBand eyebrow="Réseau Serasera" className="pr-12 sm:pr-14">

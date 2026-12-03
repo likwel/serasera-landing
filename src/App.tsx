@@ -1,3 +1,4 @@
+import { DemoApplyDialog } from "@/components/DemoApplyDialog";
 import ErrorBoundary from "@/components/ErrorBoundary";
 import { AppShell, BadgeTierProvider } from "@/components/serasera";
 import { Toaster } from "@/components/ui/sonner";
@@ -13,6 +14,7 @@ export default function App() {
       <ThemeProvider defaultTheme="light" switchable>
         <TooltipProvider>
           <Toaster />
+          <DemoApplyDialog />
           <BadgeTierProvider>
             <AppShell>
               <Switch>

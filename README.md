@@ -1,7 +1,8 @@
 # serasera-landing
 
 Copie de la page d’accueil de Serasera (React, TypeScript, Tailwind CSS 4), **sans backend** :
-toutes les données sont fictives.
+les publications sont une copie de celles du serasera local (le 03/12/2026),
+les e-mails qui semblaient réels étant remplacés par `contact@example.com`.
 
 ## Lancer
 
@@ -16,7 +17,10 @@ npm run build    # version de production dans dist/
 
 | Quoi | Fichier |
 |---|---|
-| Données de test (publications, chiffres, sondage…) | `src/mocks/data.ts` |
+| Publications de démo en tête du fil | `src/mocks/demo-posts.ts` (logos : `public/logos/`) |
+| Fenêtre « démo » des boutons Postuler (FR / MG) | `src/components/DemoApplyDialog.tsx` |
+| Publications, chiffres, sondage, commentaires | `src/mocks/local-snapshot.json` (images : `public/media/`) |
+| Compte fictif, notifications | `src/mocks/data.ts` |
 | Réponses du faux serveur (J’aime, suivre, connexion…) | `src/mocks/api.ts` |
 | Page d’accueil | `src/pages/Home.tsx` |
 | En-tête, cartes du fil, pied de page | `src/components/serasera.tsx` |

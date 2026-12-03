@@ -1,4 +1,5 @@
 import { Button } from "@/components/ui/button";
+import { openDemoApplyDialog } from "@/components/DemoApplyDialog";
 import { AccentTitle, HeroBand, HeroOverlap } from "@/components/HeroBand";
 import { PaymentCheckoutProvider, usePaymentCheckout } from "@/components/payments/PaymentCheckout";
 import { SPONSORSHIP_ACTION_LABELS, sponsorshipAction } from "@/lib/sponsorship";
@@ -1925,10 +1926,8 @@ function NetworkPostCardView({ post, onApply, applying = false }: { post: Networ
   const stableOpenDetails = useCallback(() => latestActions.current.openDetails(), []);
   const stableRespond = useCallback((response: "going" | "interested") => latestActions.current.handleEventResponse(response), []);
   const stableTicket = useCallback(() => latestActions.current.handleTicket(), []);
-  const handleApply = (target: NetworkPost) => {
-    if (!isAuthenticated) return requireAuthentication("Connectez-vous ou inscrivez-vous pour postuler à cette offre.");
-    onApply?.(target);
-  };
+  // Démonstration : « Postuler » ouvre seulement la fenêtre d’information.
+  const handleApply = (_target: NetworkPost) => openDemoApplyDialog();
   const handleContact = () => {
     if (!isAuthenticated) return requireAuthentication("Connectez-vous ou inscrivez-vous pour contacter ce profil.");
     if (isJob && post.emailOnlyApplications && post.contactEmail) return applicationDraft.mutate({ jobId: post.id });
@@ -2021,8 +2020,8 @@ function NetworkPostCardView({ post, onApply, applying = false }: { post: Networ
           {ctaContext && <span className="inline-flex min-w-0 items-center gap-1.5 text-foreground/80"><CalendarClock className="size-3.5 shrink-0 text-primary" /><span className="truncate">{ctaContext}</span></span>}
         </div>
         <div data-testid="network-post-primary-actions" className="ml-auto flex shrink-0 items-center justify-end gap-2">
-          {isJob && post.emailOnlyApplications && post.contactEmail && <Button asChild size="sm" className={ctaPrimaryClass}><a href={applicationEmailHref(post.contactEmail, post.applicationEmailSubject)} title="Préparer un e-mail de candidature"><CtaBubble icon={Mail} />Postuler par e-mail</a></Button>}
-          {isJob && !post.emailOnlyApplications && (post.sourceUrl || (isApplication && onApply)) && (post.sourceUrl ? <Button asChild data-testid="network-post-primary-action" size="sm" className={ctaPrimaryClass}><a href={post.sourceUrl} target="_blank" rel="noreferrer"><CtaBubble icon={CTA_ICONS[postType]} />{actionLabel}<ArrowUpRight className="-ml-0.5 size-3.5 opacity-70 transition-transform duration-200 group-hover/cta:-translate-y-0.5 group-hover/cta:translate-x-0.5" /></a></Button> : isApplication && onApply && <Button data-testid="network-post-primary-action" onClick={() => handleApply(post)} disabled={applying} size="sm" className={ctaPrimaryClass}><CtaBubble icon={Send} />{applying ? "Envoi…" : "Postuler"}</Button>)}
+          {isJob && post.emailOnlyApplications && post.contactEmail && <Button type="button" size="sm" onClick={openDemoApplyDialog} className={ctaPrimaryClass}><CtaBubble icon={Mail} />Postuler par e-mail</Button>}
+          {isJob && !post.emailOnlyApplications && (post.sourceUrl || (isApplication && onApply)) && (post.sourceUrl && !isApplication ? <Button asChild data-testid="network-post-primary-action" size="sm" className={ctaPrimaryClass}><a href={post.sourceUrl} target="_blank" rel="noreferrer"><CtaBubble icon={CTA_ICONS[postType]} />{actionLabel}<ArrowUpRight className="-ml-0.5 size-3.5 opacity-70 transition-transform duration-200 group-hover/cta:-translate-y-0.5 group-hover/cta:translate-x-0.5" /></a></Button> : isApplication && <Button data-testid="network-post-primary-action" onClick={() => handleApply(post)} disabled={applying} size="sm" className={ctaPrimaryClass}><CtaBubble icon={Send} />{applying ? "Envoi…" : "Postuler"}</Button>)}
           {!isJob && post.contactEmail && <Button asChild size="sm" className={ctaPrimaryClass}><a href={`mailto:${post.contactEmail}`} onClick={event => { if (!isAuthenticated) { event.preventDefault(); handleContact(); } }}><CtaBubble icon={Mail} />Contacter par e-mail</a></Button>}
         </div>
       </div>}
@@ -2518,7 +2517,9 @@ export function useNetworkPostPrimaryAction({ post, isJob, onApply, onContact, o
         {post.isOwnedByMe ? "Voir ma billetterie" : seats ? `Voir mon billet · ${seats} place${seats > 1 ? "s" : ""}` : left === 0 ? "Complet" : closed ? "Billetterie fermée" : <>Prendre un billet · <span className="whitespace-nowrap">{post.ticketPrice!.toLocaleString("fr-FR")} Ar</span></>}
       </Button>;
     }
-    if (post.emailOnlyApplications && post.contactEmail) return <Button asChild className={base}><a href={applicationEmailHref(post.contactEmail, post.applicationEmailSubject)} title="Préparer un brouillon d’e-mail de candidature (CV joint automatiquement)" onClick={event => { if (onContact) { event.preventDefault(); onContact(); } }}><CtaBubble icon={Mail} />Postuler</a></Button>;
+    if (isApplication && post.emailOnlyApplications && post.contactEmail) return <Button type="button" onClick={openDemoApplyDialog} className={base}><CtaBubble icon={Mail} />Postuler</Button>;
+    if (isApplication && !post.emailOnlyApplications && (post.sourceUrl || onApply)) return <Button type="button" onClick={openDemoApplyDialog} className={base}><CtaBubble icon={Send} />Postuler</Button>;
+    if (post.emailOnlyApplications && post.contactEmail) return <Button asChild className={base}><a href={applicationEmailHref(post.contactEmail, post.applicationEmailSubject)} onClick={event => { if (onContact) { event.preventDefault(); onContact(); } }}><CtaBubble icon={Mail} />Contacter</a></Button>;
     if (isJob && !post.emailOnlyApplications && (post.sourceUrl || (isApplication && onApply))) return post.sourceUrl ? <Button asChild className={base}><a href={post.sourceUrl} target="_blank" rel="noreferrer"><CtaBubble icon={CTA_ICONS[postType]} />{actionLabel}<ArrowUpRight className="size-4 opacity-70 transition-transform duration-200 group-hover/cta:-translate-y-0.5 group-hover/cta:translate-x-0.5" /></a></Button> : isApplication && onApply ? <Button onClick={() => onApply(post)} disabled={applying} className={base}><CtaBubble icon={Send} />{applying ? "Envoi…" : "Postuler"}</Button> : null;
     if (!isJob && post.contactEmail) return <Button asChild className={base}><a href={`mailto:${post.contactEmail}`} onClick={event => { if (onContact) { event.preventDefault(); onContact(); } }}><CtaBubble icon={Mail} />Contacter</a></Button>;
     return null;

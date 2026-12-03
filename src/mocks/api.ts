@@ -3,10 +3,10 @@
  * Les actions (J’aime, suivre, voter…) modifient les données jusqu’au rechargement de la page ;
  * seule la connexion simulée est mémorisée (localStorage).
  */
-import { collabFeed, comments, memberProfile, memberUser, networkPosts, networkStats, notifications, publicationSectors, suggestedProfiles } from "./data";
+import { badgeTiers, collabFeed, comments, memberProfile, memberUser, networkPosts, networkStats, notifications, publicationSectors, suggestedProfiles, talents } from "./data";
 
 const SESSION_KEY = "serasera-landing-session";
-let postComments = [...comments];
+const commentsKey = (input: any) => `${input?.postKind}-${input?.postId}`;
 
 const session = () => {
   const name = localStorage.getItem(SESSION_KEY);
@@ -29,11 +29,6 @@ const copyProfiles = () => {
   return user ? { ...memberProfile, candidate: { ...memberProfile.candidate, fullName: user.name } } : null;
 };
 
-const talents = [
-  { id: 21, userId: 201, fullName: "Miora Andrianina", headline: "Comptable", sector: "Banque, finance et assurance", location: "Antananarivo", photoUrl: null, isVerified: true },
-  { id: 22, userId: 202, fullName: "Tojo Rabe", headline: "Designer graphique", sector: "Communication et marketing", location: "Antsirabe", photoUrl: null, isVerified: false },
-];
-
 const handlers: Record<string, (input: any) => unknown> = {
   "auth.me": () => session(),
   "auth.emailLogin": () => signIn(),
@@ -46,7 +41,7 @@ const handlers: Record<string, (input: any) => unknown> = {
   "network.jobs": () => [],
   "network.stats": () => networkStats,
   "network.suggestedProfiles": () => suggestedProfiles,
-  "network.comments": input => (findPost(input)?.commentsCount ? postComments : []),
+  "network.comments": input => comments[commentsKey(input)] ?? [],
   "network.toggleLike": input => {
     const liked = !findPost(input)?.likedByMe;
     patchPost(input, post => ({ likedByMe: liked, likesCount: (post.likesCount ?? 0) + (liked ? 1 : -1) }));
@@ -60,7 +55,7 @@ const handlers: Record<string, (input: any) => unknown> = {
   "network.recordShare": input => { patchPost(input, post => ({ sharesCount: (post.sharesCount ?? 0) + 1 })); return { counted: true }; },
   "network.addComment": input => {
     const user = session();
-    postComments = [...postComments, { id: Date.now(), content: input.content, createdAt: new Date(), updatedAt: new Date(), authorUserId: memberUser.id, authorName: user?.name ?? memberUser.name, authorPhotoUrl: null, authorRole: "candidate", isOwnedByMe: true }];
+    comments[commentsKey(input)] = [...(comments[commentsKey(input)] ?? []), { id: Date.now(), content: input.content, createdAt: new Date(), updatedAt: new Date(), authorUserId: memberUser.id, authorName: user?.name ?? memberUser.name, authorPhotoUrl: null, authorRole: "candidate", isOwnedByMe: true }];
     patchPost(input, post => ({ commentsCount: (post.commentsCount ?? 0) + 1 }));
     return { success: true };
   },
@@ -109,7 +104,7 @@ const handlers: Record<string, (input: any) => unknown> = {
     return { saved: input.answers.length };
   },
 
-  "reviews.badgeTiers": () => ({ gold: [101], verified: [103], recommended: [] }),
+  "reviews.badgeTiers": () => badgeTiers,
   "jobs.sectors": () => publicationSectors,
 
   "notifications.list": () => notifications,
